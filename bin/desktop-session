@@ -7,10 +7,18 @@
 SESSION=tessera
 
 # Tessera runs from the tree holding its tested build (scripts/run-session
-# plus build/). The interim f00a098 bundle (with the bar) is installed in
-# this worktree; be7f8c7 is kept under build/ as the rollback.
-TESSERA_DIR=$HOME/Projects/Code/sigil/task-sigil-wlroots-wm
+# plus build/). tessera-daily holds Tessera on sigil-wm (5fe8b15, installed
+# 2026-10-23). The previous f00a098 tree is the fallback: if the new build
+# fails to start, the session tries it before falling back to Sway. To go
+# back for good, swap the two directories below.
+TESSERA_DIR=$HOME/Projects/Code/sigil/tessera-daily
+TESSERA_FALLBACK_DIR=$HOME/Projects/Code/sigil/task-sigil-wlroots-wm
 TESSERA_CONFIG=$HOME/.dotfiles/.files/.config/tessera/config.sgl
+
+# The bar's drives section runs udiskie-info, which needs Gio's typelib,
+# and nothing in the login environment sets GI_TYPELIB_PATH.
+GI_TYPELIB_PATH=$HOME/.guix-home/profile/lib/girepository-1.0${GI_TYPELIB_PATH:+:$GI_TYPELIB_PATH}
+export GI_TYPELIB_PATH
 
 case "$SESSION" in
   tessera)
@@ -18,15 +26,24 @@ case "$SESSION" in
     mkdir -p "$log_dir"
     log=$log_dir/session-$(date +%Y%m%d-%H%M%S).log
     started=$(date +%s)
-    # The bar's drives section runs udiskie-info, which needs Gio's typelib,
-    # and nothing in the login environment sets GI_TYPELIB_PATH.
-    GI_TYPELIB_PATH=$HOME/.guix-home/profile/lib/girepository-1.0${GI_TYPELIB_PATH:+:$GI_TYPELIB_PATH} \
-    TESSERA_CONFIG=$TESSERA_CONFIG TESSERA_REPL_PORT=7888 \
+    TESSERA_CONFIG=$TESSERA_CONFIG \
       bash "$TESSERA_DIR/scripts/run-session" >"$log" 2>&1
     status=$?
     # A clean exit (Mod+Shift+x) ends the login. Only a failed start falls
-    # back to Sway: a crash later in the session may have happened while
-    # locked, and starting an unlocked Sway then would bypass the lock.
+    # back, first to the previous Tessera and then to Sway: a crash later in
+    # the session may have happened while locked, and starting an unlocked
+    # session then would bypass the lock.
+    if [ "$status" -ne 0 ] && [ $(( $(date +%s) - started )) -lt 30 ] \
+       && [ -n "$TESSERA_FALLBACK_DIR" ]; then
+      printf 'Tessera failed to start (exit %s, log %s); trying %s\n' \
+        "$status" "$log" "$TESSERA_FALLBACK_DIR" >&2
+      log=$log_dir/session-$(date +%Y%m%d-%H%M%S)-fallback.log
+      started=$(date +%s)
+      # The f00a098 build still serves its REPL on TCP 7888.
+      TESSERA_CONFIG=$TESSERA_CONFIG TESSERA_REPL_PORT=7888 \
+        bash "$TESSERA_FALLBACK_DIR/scripts/run-session" >"$log" 2>&1
+      status=$?
+    fi
     if [ "$status" -ne 0 ] && [ $(( $(date +%s) - started )) -lt 30 ]; then
       printf 'Tessera failed to start (exit %s, log %s); starting Sway\n' "$status" "$log" >&2
       sleep 3
