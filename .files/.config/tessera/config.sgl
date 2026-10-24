@@ -54,17 +54,12 @@
         (output "DP-10" position: '(1920 0) transform: 270)))
 
 ;; Workspace 0 also sits on grave and Escape, Mod+Control+l locks,
-;; Mod+space opens fuzzel with Sway's colors, and Mod+Shift+s turns the
+;; Mod+space opens fuzzel (settings in fuzzel.ini), and Mod+Shift+s turns the
 ;; primary displays off and on, as toggle-display does under Sway. These
 ;; replace any default binding on the same chord, since a repeated chord
 ;; makes Tessera reject the whole config.
 (define keymap-overrides
-  (append '(("Mod+space" exec "fuzzel" "-w" "50" "-x" "8" "-y" "8" "-r" "3"
-             "-b" "232635ff" "-t" "A6Accdff" "-s" "A6Accdff" "-S" "232635ff"
-             "-C" "c792eacc" "-m" "c792eacc"
-             "-f" "JetBrains Mono:weight=light:size=10"
-             "--icon-theme=Papirus-Dark" "--no-exit-on-keyboard-focus-loss"
-             "--launch-prefix=setsid -f")
+  (append '(("Mod+space" exec "fuzzel")
             ("Mod+Shift+e" exec "foot" "-f" "JetBrains Mono:size=11" "emacsclient" "-a" "" "-t")
             ("XF86MonBrightnessDown" exec "brightnessctl" "set" "5%-")
             ("XF86MonBrightnessUp" exec "brightnessctl" "set" "5%+")
