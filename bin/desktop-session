@@ -7,13 +7,15 @@
 SESSION=tessera
 
 # Tessera runs from the tree holding its tested build (scripts/run-session
-# plus build/). tessera-daily-9e0aa10 holds Tessera 9e0aa10 on sigil-wm
-# 211e98f (installed 2026-10-24). The previous 5fe8b15 tree, tessera-daily,
-# is the fallback: if the new build fails to start, the session tries it
-# before falling back to Sway. To go back for good, point TESSERA_DIR at
-# tessera-daily. The older f00a098 tree stays in task-sigil-wlroots-wm.
-TESSERA_DIR=$HOME/Projects/Code/sigil/tessera-daily-9e0aa10
-TESSERA_FALLBACK_DIR=$HOME/Projects/Code/sigil/tessera-daily
+# plus build/). tessera-daily-c497cec holds Tessera c497cec on sigil-wm
+# 211e98f (installed 2026-10-24): launched apps outlive their launcher, and
+# session services left by the previous login are replaced. The previous
+# 9e0aa10 tree is the fallback: if the new build fails to start, the session
+# tries it before falling back to Sway. To go back for good, point
+# TESSERA_DIR at tessera-daily-9e0aa10. Older trees: tessera-daily (5fe8b15)
+# and task-sigil-wlroots-wm (f00a098).
+TESSERA_DIR=$HOME/Projects/Code/sigil/tessera-daily-c497cec
+TESSERA_FALLBACK_DIR=$HOME/Projects/Code/sigil/tessera-daily-9e0aa10
 TESSERA_CONFIG=$HOME/.dotfiles/.files/.config/tessera/config.sgl
 
 # The bar's drives section runs udiskie-info, which needs Gio's typelib,
