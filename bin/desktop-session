@@ -32,7 +32,11 @@ case "$SESSION" in
     log=$log_dir/session-$(date +%Y%m%d-%H%M%S).log
     started=$(date +%s)
     # stdin stays on the TTY: the binary checks it to choose login mode.
-    TESSERA_CONFIG=$TESSERA_CONFIG "$TESSERA_BIN" >"$log" 2>&1
+    # TESSERA_SOCKET keeps the Wayland display name the same at every login,
+    # so Emacs daemons and tmux sessions that outlive a login still reach
+    # the new compositor.
+    TESSERA_CONFIG=$TESSERA_CONFIG TESSERA_SOCKET=wayland-tessera \
+      "$TESSERA_BIN" >"$log" 2>&1
     status=$?
     # A clean exit (Mod+Shift+x) ends the login. Only a failed start falls
     # back, first to the source-tree Tessera and then to Sway: a crash later in
