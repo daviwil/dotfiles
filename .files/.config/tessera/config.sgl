@@ -24,12 +24,12 @@
         (workspace "4" (list "DP-2" laptop))
         (workspace "5" (list laptop))))
 
-;; Sway's background: samuel-ferrara, and scott-rodgerson on acidburn and
-;; zerocool, as their Sway system files set it.
-(define background
-  (if (member (system-name) '("acidburn" "zerocool"))
-      "~/.dotfiles/backgrounds/scott-rodgerson-lRtzEExP0H8-unsplash.jpg"
-      "~/.dotfiles/backgrounds/samuel-ferrara-uOi3lg8fGl4-unsplash.jpg"))
+;; Facets from Tessera's wallpapers, 1.3x at 25 degrees with the heavier
+;; dither (EASEL_CELL=234 EASEL_ROTATE=25 EASEL_DITHER_CELL=5
+;; EASEL_DITHER_STEP=16, seed 1). The 4K render is every output's default;
+;; the laptop panel gets the 2880x1920 one.
+(define background "~/.dotfiles/backgrounds/tessera-facets-c234-r25-3840x2160.png")
+(define laptop-background "~/.dotfiles/backgrounds/tessera-facets-c234-r25-2880x1920.png")
 
 ;; Sway's output lines, every output at scale 2.
 (define outputs
@@ -41,7 +41,8 @@
         (output "DP-11" position: '(0 0))
         (output "DP-2" position: '(1920 0))
         (output "HDMI-A-1" position: '(1920 0))
-        (output laptop position: '(1920 1080))
+        (output laptop position: '(1920 1080) background: laptop-background
+                background-mode: 'fill)
         (output "DP-9" position: '(1920 0) transform: 270)
         (output "DP-10" position: '(1920 0) transform: 270)))
 
