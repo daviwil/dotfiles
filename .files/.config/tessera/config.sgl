@@ -56,7 +56,8 @@
              "-b" "232635ff" "-t" "A6Accdff" "-s" "A6Accdff" "-S" "232635ff"
              "-C" "c792eacc" "-m" "c792eacc"
              "-f" "JetBrains Mono:weight=light:size=10"
-             "--icon-theme=Papirus-Dark" "--no-exit-on-keyboard-focus-loss")
+             "--icon-theme=Papirus-Dark" "--no-exit-on-keyboard-focus-loss"
+             "--launch-prefix=setsid -f")
             ("Mod+Shift+e" exec "foot" "-f" "JetBrains Mono:size=11" "emacsclient" "-a" "" "-t")
             ("XF86MonBrightnessDown" exec "brightnessctl" "set" "5%-")
             ("XF86MonBrightnessUp" exec "brightnessctl" "set" "5%+")
