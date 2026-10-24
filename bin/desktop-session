@@ -6,16 +6,18 @@
 # sway or tessera
 SESSION=tessera
 
-# Tessera runs from the tree holding its tested build (scripts/run-session
-# plus build/). tessera-daily-c497cec holds Tessera c497cec on sigil-wm
-# 211e98f (installed 2026-10-24): launched apps outlive their launcher, and
-# session services left by the previous login are replaced. The previous
-# 9e0aa10 tree is the fallback: if the new build fails to start, the session
-# tries it before falling back to Sway. To go back for good, point
-# TESSERA_DIR at tessera-daily-9e0aa10. Older trees: tessera-daily (5fe8b15)
-# and task-sigil-wlroots-wm (f00a098).
-TESSERA_DIR=$HOME/Projects/Code/sigil/tessera-daily-c497cec
-TESSERA_FALLBACK_DIR=$HOME/Projects/Code/sigil/tessera-daily-9e0aa10
+# Tessera runs as the release binary, started directly with no launcher:
+# from a TTY it sets up the session itself. TESSERA_BIN is the 0.1 candidate
+# a363011 (installed 2026-10-24), patched for Guix with the release's
+# patch-tessera so it loads its libraries from the runtime profile in
+# ~/.local/share/tessera/runtime. ~/.local/bin/tessera links to the same file
+# for tessera eval and tessera repl.
+#
+# If the binary fails to start, the session tries the c497cec source tree
+# (scripts/run-session plus build/) before falling back to Sway. Older trees:
+# tessera-daily-9e0aa10, tessera-daily (5fe8b15), task-sigil-wlroots-wm.
+TESSERA_BIN=$HOME/.local/share/tessera/builds/tessera-a363011
+TESSERA_FALLBACK_DIR=$HOME/Projects/Code/sigil/tessera-daily-c497cec
 TESSERA_CONFIG=$HOME/.dotfiles/.files/.config/tessera/config.sgl
 
 # The bar's drives section runs udiskie-info, which needs Gio's typelib,
@@ -29,11 +31,11 @@ case "$SESSION" in
     mkdir -p "$log_dir"
     log=$log_dir/session-$(date +%Y%m%d-%H%M%S).log
     started=$(date +%s)
-    TESSERA_CONFIG=$TESSERA_CONFIG \
-      bash "$TESSERA_DIR/scripts/run-session" >"$log" 2>&1
+    # stdin stays on the TTY: the binary checks it to choose login mode.
+    TESSERA_CONFIG=$TESSERA_CONFIG "$TESSERA_BIN" >"$log" 2>&1
     status=$?
     # A clean exit (Mod+Shift+x) ends the login. Only a failed start falls
-    # back, first to the previous Tessera and then to Sway: a crash later in
+    # back, first to the source-tree Tessera and then to Sway: a crash later in
     # the session may have happened while locked, and starting an unlocked
     # session then would bypass the lock.
     if [ "$status" -ne 0 ] && [ $(( $(date +%s) - started )) -lt 30 ] \
@@ -42,9 +44,7 @@ case "$SESSION" in
         "$status" "$log" "$TESSERA_FALLBACK_DIR" >&2
       log=$log_dir/session-$(date +%Y%m%d-%H%M%S)-fallback.log
       started=$(date +%s)
-      # Builds that still serve the REPL on TCP read TESSERA_REPL_PORT; the
-      # sigil-wm builds use a unix socket and ignore it.
-      TESSERA_CONFIG=$TESSERA_CONFIG TESSERA_REPL_PORT=7888 \
+      TESSERA_CONFIG=$TESSERA_CONFIG \
         bash "$TESSERA_FALLBACK_DIR/scripts/run-session" >"$log" 2>&1
       status=$?
     fi
