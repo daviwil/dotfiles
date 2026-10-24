@@ -7,12 +7,13 @@
 SESSION=tessera
 
 # Tessera runs from the tree holding its tested build (scripts/run-session
-# plus build/). tessera-daily holds Tessera on sigil-wm (5fe8b15, installed
-# 2026-10-23). The previous f00a098 tree is the fallback: if the new build
-# fails to start, the session tries it before falling back to Sway. To go
-# back for good, swap the two directories below.
-TESSERA_DIR=$HOME/Projects/Code/sigil/tessera-daily
-TESSERA_FALLBACK_DIR=$HOME/Projects/Code/sigil/task-sigil-wlroots-wm
+# plus build/). tessera-daily-9e0aa10 holds Tessera 9e0aa10 on sigil-wm
+# 211e98f (installed 2026-10-24). The previous 5fe8b15 tree, tessera-daily,
+# is the fallback: if the new build fails to start, the session tries it
+# before falling back to Sway. To go back for good, point TESSERA_DIR at
+# tessera-daily. The older f00a098 tree stays in task-sigil-wlroots-wm.
+TESSERA_DIR=$HOME/Projects/Code/sigil/tessera-daily-9e0aa10
+TESSERA_FALLBACK_DIR=$HOME/Projects/Code/sigil/tessera-daily
 TESSERA_CONFIG=$HOME/.dotfiles/.files/.config/tessera/config.sgl
 
 # The bar's drives section runs udiskie-info, which needs Gio's typelib,
@@ -39,7 +40,8 @@ case "$SESSION" in
         "$status" "$log" "$TESSERA_FALLBACK_DIR" >&2
       log=$log_dir/session-$(date +%Y%m%d-%H%M%S)-fallback.log
       started=$(date +%s)
-      # The f00a098 build still serves its REPL on TCP 7888.
+      # Builds that still serve the REPL on TCP read TESSERA_REPL_PORT; the
+      # sigil-wm builds use a unix socket and ignore it.
       TESSERA_CONFIG=$TESSERA_CONFIG TESSERA_REPL_PORT=7888 \
         bash "$TESSERA_FALLBACK_DIR/scripts/run-session" >"$log" 2>&1
       status=$?
