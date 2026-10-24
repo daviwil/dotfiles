@@ -1,8 +1,9 @@
 # Notification style, moved here from the flags Sway's config passed to mako
 # so that a D-Bus-activated mako (as under Tessera) gets it too.
 font=JetBrains Mono 8
-background-color=#1c1f26
-border-color=#89AAEB
+# Colours come from the active Tessera theme; tessera theme apply rewrites
+# this file and reloads mako.
+include=~/.config/tessera/theme/mako
 border-size=1
 border-radius=2
 max-visible=5
