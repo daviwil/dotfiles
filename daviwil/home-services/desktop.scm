@@ -8,7 +8,7 @@
   #:export (home-desktop-service-type))
 
 (use-package-modules admin compression curl fonts freedesktop gimp glib gnome gnome-xyz
-                     gstreamer image-viewers kde-frameworks linux lsof music package-management
+                     gstreamer image image-viewers kde-frameworks linux lsof music package-management
                      password-utils pdf pulseaudio shellutils ssh syncthing terminals tmux
                      video vim web-browsers wget wm xdisorg xorg)
 
@@ -22,6 +22,9 @@
         foot
         gammastep
         grimshot ;; grimshot --notify copy area
+        grim      ;; Tessera's screenshot script calls grim, slurp and
+        slurp     ;; notify-send by name
+        libnotify
         network-manager-applet
         swaybg ;; Tessera runs it for the wallpaper (Sway brings its own copy)
         wlopm  ;; output power on/off, for swayidle under Tessera
