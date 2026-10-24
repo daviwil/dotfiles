@@ -112,8 +112,21 @@
                     (clock-section format: "%Y-%m-%d %I:%M:%S %p W%U"
                                    interval: 1))))
 
+;; Tessera's default idle daemon, plus an after-resume power cycle of every
+;; output: after a system suspend the external display (DP-2) stayed dark
+;; although Tessera, the kernel and wlopm all reported it on, and an output
+;; power off/on brought it back (2026-10-24). Remove once Tessera re-lights
+;; outputs on resume itself.
+(define session-helpers
+  (map (lambda (argv)
+         (if (equal? (car argv) "swayidle")
+             (append argv (list "after-resume" "sleep 1; wlopm --off '*'; wlopm --on '*'"))
+             argv))
+       (config-session-helpers default-config)))
+
 (config-with default-config
   bar: status-bar
+  session-helpers: session-helpers
   workspaces: workspaces
   outputs: outputs
   keymap: keymap
