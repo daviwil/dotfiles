@@ -87,16 +87,16 @@
 ;; Bar colours are straight RGBA.
 (define house-bar-style
   (bar-style font: "JetBrains Mono 8"
-             background: #x141412ff   ; bg1
+             background: #x141412cc   ; bg1 at 80%: the overlay bar shows windows beneath it
              foreground: #xe6e2d5ff   ; fg0
              padding: '(0 8 0 8)))
 ;; The workspace names: focused on the focus colour, visible ones in the focus colour on bg3,
 ;; urgent in the D27 red, the rest in fg2.
 (define house-workspaces
   (workspaces-section
-    style: (bar-style background: #x141412ff foreground: #x989485ff)
+    style: (bar-style background: #x141412cc foreground: #x989485ff)
     focused-style: '((background . #xedbb45ff) (foreground . #x0e0e0cff))
-    visible-style: '((background . #x2a2922ff) (foreground . #xedbb45ff))
+    visible-style: '((background . #x2a2922cc) (foreground . #xedbb45ff))
     urgent-style: '((background . #xff5370ff) (foreground . #x0e0e0cff))))
 
 (define status-bar
