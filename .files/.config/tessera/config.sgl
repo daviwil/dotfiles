@@ -124,23 +124,8 @@
              argv))
        (config-session-helpers default-config)))
 
-;; Tessera's screenshot script calls grim and slurp by name, but the home
-;; profile only has grimshot, which reaches them by store path. Until grim and
-;; slurp are in the home packages, run the default command with those two on
-;; PATH (the store paths grimshot itself uses).
-(define screenshot-path
-  (string-append "PATH=/gnu/store/hi48hlq3s9h0nxmza3ifd4ljyfl9mr17-grim-1.4.1/bin"
-                 ":/gnu/store/y5vwrjwmjjwjg36limar75lkcn86ppq3-slurp-1.5.0/bin"
-                 ":/gnu/store/5dcyvc0giz6i935w9jll3k5f8z8mvx93-libnotify-0.8.3/bin"
-                 ":" (or (getenv "PATH") "")))
-(define screenshot-command
-  (let ((default (config-screenshot-command default-config)))
-    (lambda (what target directory)
-      (append (list "env" screenshot-path) (default what target directory)))))
-
 (config-with default-config
   bar: status-bar
-  screenshot-command: screenshot-command
   session-helpers: session-helpers
   workspaces: workspaces
   outputs: outputs
