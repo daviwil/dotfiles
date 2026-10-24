@@ -8,7 +8,7 @@ SESSION=tessera
 
 # Tessera runs as the release binary, started directly with no launcher:
 # from a TTY it sets up the session itself. TESSERA_BIN is the 0.1 candidate
-# ef05762 (r15, installed 2026-10-24), patched for Guix with the release's
+# f19283f (r19, the 0.1.0 release candidate, installed 2026-10-24), patched for Guix with the release's
 # patch-tessera so it loads its libraries from the runtime profile in
 # ~/.local/share/tessera/runtime. ~/.local/bin/tessera links to the same file
 # for tessera eval and tessera repl.
@@ -16,7 +16,7 @@ SESSION=tessera
 # If the binary fails to start, the session tries the c497cec source tree
 # (scripts/run-session plus build/) before falling back to Sway. Older trees:
 # tessera-daily-9e0aa10, tessera-daily (5fe8b15), task-sigil-wlroots-wm.
-TESSERA_BIN=$HOME/.local/share/tessera/builds/tessera-ef05762
+TESSERA_BIN=$HOME/.local/share/tessera/builds/tessera-f19283f
 TESSERA_FALLBACK_DIR=$HOME/Projects/Code/sigil/tessera-daily-c497cec
 TESSERA_CONFIG=$HOME/.dotfiles/.files/.config/tessera/config.sgl
 
