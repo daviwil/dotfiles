@@ -12,12 +12,7 @@ SESSION=tessera
 # patch-tessera so it loads its libraries from the runtime profile in
 # ~/.local/share/tessera/runtime. ~/.local/bin/tessera links to the same file
 # for tessera eval and tessera repl.
-#
-# If the binary fails to start, the session tries the c497cec source tree
-# (scripts/run-session plus build/) before falling back to Sway. Older trees:
-# tessera-daily-9e0aa10, tessera-daily (5fe8b15), task-sigil-wlroots-wm.
 TESSERA_BIN=$HOME/.local/share/tessera/builds/tessera-f19283f
-TESSERA_FALLBACK_DIR=$HOME/Projects/Code/sigil/tessera-daily-c497cec
 TESSERA_CONFIG=$HOME/.dotfiles/.files/.config/tessera/config.sgl
 
 # The bar's drives section runs udiskie-info, which needs Gio's typelib,
@@ -30,34 +25,18 @@ case "$SESSION" in
     log_dir=${XDG_STATE_HOME:-$HOME/.local/state}/tessera
     mkdir -p "$log_dir"
     log=$log_dir/session-$(date +%Y%m%d-%H%M%S).log
-    started=$(date +%s)
     # stdin stays on the TTY: the binary checks it to choose login mode.
     # TESSERA_SOCKET keeps the Wayland display name the same at every login,
     # so Emacs daemons and tmux sessions that outlive a login still reach
     # the new compositor.
-    TESSERA_CONFIG=$TESSERA_CONFIG TESSERA_SOCKET=wayland-tessera \
-      "$TESSERA_BIN" >"$log" 2>&1
-    status=$?
-    # A clean exit (Mod+Shift+x) ends the login. Only a failed start falls
-    # back, first to the source-tree Tessera and then to Sway: a crash later in
-    # the session may have happened while locked, and starting an unlocked
-    # session then would bypass the lock.
-    if [ "$status" -ne 0 ] && [ $(( $(date +%s) - started )) -lt 30 ] \
-       && [ -n "$TESSERA_FALLBACK_DIR" ]; then
-      printf 'Tessera failed to start (exit %s, log %s); trying %s\n' \
-        "$status" "$log" "$TESSERA_FALLBACK_DIR" >&2
-      log=$log_dir/session-$(date +%Y%m%d-%H%M%S)-fallback.log
-      started=$(date +%s)
-      TESSERA_CONFIG=$TESSERA_CONFIG \
-        bash "$TESSERA_FALLBACK_DIR/scripts/run-session" >"$log" 2>&1
-      status=$?
-    fi
-    if [ "$status" -ne 0 ] && [ $(( $(date +%s) - started )) -lt 30 ]; then
-      printf 'Tessera failed to start (exit %s, log %s); starting Sway\n' "$status" "$log" >&2
-      sleep 3
-      exec sway
-    fi
-    exit "$status"
+    #
+    # exec replaces this script, so any exit of Tessera, including a crash
+    # while locked, ends the login and returns to the login prompt. There is
+    # deliberately no fallback session: one started after a crash could
+    # bypass the lock. If the binary won't start, log in on tty2 and set
+    # SESSION=sway above (or point TESSERA_BIN at a working build).
+    export TESSERA_CONFIG TESSERA_SOCKET=wayland-tessera
+    exec "$TESSERA_BIN" >"$log" 2>&1
     ;;
   *)
     exec sway
