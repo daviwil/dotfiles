@@ -40,6 +40,15 @@
                      ;; Make sure Flatpak apps are visible
                      ("XDG_DATA_DIRS" . "$XDG_DATA_DIRS:$HOME/.local/share/flatpak/exports/share")
 
+                     ;; Tessera's bar drives section runs udiskie-info, which
+                     ;; needs Gio's typelib
+                     ("GI_TYPELIB_PATH" . "$HOME/.guix-home/profile/lib/girepository-1.0${GI_TYPELIB_PATH:+:$GI_TYPELIB_PATH}")
+
+                     ;; Keep Tessera's Wayland display name the same at every
+                     ;; login, so Emacs daemons and tmux sessions that outlive a
+                     ;; login still reach the new compositor
+                     ("TESSERA_SOCKET" . "wayland-tessera")
+
                      ;; Make sure JAVA_HOME is set
                      ;; TODO:  Move this to a different service
                      ;; ("JAVA_HOME" . "$(dirname $(dirname $(readlink $(which java))))")
@@ -65,7 +74,7 @@
                               "if [ -f /run/current-system/profile/etc/profile.d/nix.sh ]; then\n"
                               "  . /run/current-system/profile/etc/profile.d/nix.sh\n"
                               "fi\n"))
-                ;; Auto-start Sway, but ONLY from a real virtual terminal.
+                ;; Auto-start the desktop, but ONLY from a real virtual terminal.
                 ;;
                 ;; The guard keys on the CONTROLLING TERMINAL, not on XDG_VTNR,
                 ;; because XDG_VTNR is inherited by every child of the session
@@ -81,16 +90,20 @@
                 ;; A pseudo-terminal is /dev/pts/N and never /dev/tty1, so this
                 ;; form cannot be reached by an inherited variable.
                 ;;
-                ;; The session itself is chosen by ~/.dotfiles/bin/desktop-session,
-                ;; read from the checkout at login, so switching between Sway and
-                ;; Tessera needs no reconfigure. Plain Sway if the script is missing.
-                ,(plain-file "bash-sway-login"
+                ;; Tessera starts the way its README tells users to: exec from
+                ;; the login shell, so any exit, including a crash while
+                ;; locked, returns to the login prompt. ~/.local/bin/tessera
+                ;; links to the installed build, and the config is
+                ;; ~/.config/tessera/config.sgl. Output goes to a per-login log.
+                ;; With no tessera on PATH, the shell stays a normal login shell;
+                ;; run sway by hand from there (or from tty2).
+                ,(plain-file "bash-tessera-login"
                              (string-append
-                              "if [ -z \"$WAYLAND_DISPLAY\" ] && [ \"$(tty)\" = \"/dev/tty1\" ]; then\n"
-                              "  if [ -x \"$HOME/.dotfiles/bin/desktop-session\" ]; then\n"
-                              "    exec \"$HOME/.dotfiles/bin/desktop-session\"\n"
-                              "  fi\n"
-                              "  exec sway\n"
+                              "if [ -z \"$WAYLAND_DISPLAY\" ] && [ \"$(tty)\" = \"/dev/tty1\" ] \\\n"
+                              "   && command -v tessera >/dev/null; then\n"
+                              "  log_dir=${XDG_STATE_HOME:-$HOME/.local/state}/tessera\n"
+                              "  mkdir -p \"$log_dir\"\n"
+                              "  exec tessera >\"$log_dir/session-$(date +%Y%m%d-%H%M%S).log\" 2>&1\n"
                               "fi\n"))))
              (bashrc
               `(,(local-file "../files/bash-prompt")
