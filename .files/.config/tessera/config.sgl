@@ -37,7 +37,13 @@
 
 ;; The palette's bundled wallpaper (an image file, or a plain colour if
 ;; it could not be unpacked), filling every output.
-(define background (config-background base))
+(define background
+  ;; Tessera 0.2 candidates return a generated-wallpaper value here, which
+  ;; output background: does not accept yet; use its rendered image instead.
+  (let ((b (config-background base)))
+    (if (or (string? b) (integer? b))
+        b
+        "/home/daviwil/.local/share/tessera/backgrounds/v1/drift/orpiment/seed-23/3840x2160.png")))
 
 ;; Sway's output lines, every output at scale 2.
 (define outputs
