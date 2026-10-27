@@ -67,8 +67,6 @@
 (define keymap-overrides
   (append '(("Mod+space" exec "fuzzel")
             ("Mod+Shift+e" exec "foot" "-f" "JetBrains Mono:size=11" "emacsclient" "-a" "" "-t")
-            ("XF86MonBrightnessDown" exec "brightnessctl" "set" "5%-")
-            ("XF86MonBrightnessUp" exec "brightnessctl" "set" "5%+")
             ("Mod+p" exec "playerctl" "play-pause")
             ("Mod+grave" workspace "0")
             ("Mod+Escape" workspace "0")
