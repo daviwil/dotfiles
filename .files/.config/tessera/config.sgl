@@ -149,7 +149,10 @@
                           argv)
                      (list "after-resume" "sleep 1; wlopm --off '*'; wlopm --on '*'"))
              argv))
-       (config-session-helpers base)))
+       ;; udiskie already runs as a Guix Home service, so Tessera's
+       ;; default copy only exits 1 against the running one.
+       (filter (lambda (argv) (not (equal? (car argv) "udiskie")))
+               (config-session-helpers base))))
 
 (config-with base
   bar: status-bar
