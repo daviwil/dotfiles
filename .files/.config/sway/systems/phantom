@@ -1,4 +1,6 @@
 # Phantom-specific configuration
 
+output * bg ~/NotesOriginal/Shows/FluxHarmonic/Media/Flux-Harmonic-Background.png fill
+
 # Launch graphical Emacs on startup
 exec emacs
