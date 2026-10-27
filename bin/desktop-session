@@ -1,0 +1,44 @@
+#!/bin/sh
+# Starts the graphical session on tty1. The login shell runs this file from
+# the dotfiles checkout, not from the Guix store, so editing SESSION switches
+# compositors at the next login with no guix home reconfigure.
+
+# sway or tessera
+SESSION=tessera
+
+# Tessera runs as the release binary, started directly with no launcher:
+# from a TTY it sets up the session itself. TESSERA_BIN is the 0.1 candidate
+# f19283f (r19, the 0.1.0 release candidate, installed 2026-10-24), patched for Guix with the release's
+# patch-tessera so it loads its libraries from the runtime profile in
+# ~/.local/share/tessera/runtime. ~/.local/bin/tessera links to the same file
+# for tessera eval and tessera repl.
+TESSERA_BIN=$HOME/.local/share/tessera/builds/tessera-f19283f
+TESSERA_CONFIG=$HOME/.dotfiles/.files/.config/tessera/config.sgl
+
+# The bar's drives section runs udiskie-info, which needs Gio's typelib,
+# and nothing in the login environment sets GI_TYPELIB_PATH.
+GI_TYPELIB_PATH=$HOME/.guix-home/profile/lib/girepository-1.0${GI_TYPELIB_PATH:+:$GI_TYPELIB_PATH}
+export GI_TYPELIB_PATH
+
+case "$SESSION" in
+  tessera)
+    log_dir=${XDG_STATE_HOME:-$HOME/.local/state}/tessera
+    mkdir -p "$log_dir"
+    log=$log_dir/session-$(date +%Y%m%d-%H%M%S).log
+    # stdin stays on the TTY: the binary checks it to choose login mode.
+    # TESSERA_SOCKET keeps the Wayland display name the same at every login,
+    # so Emacs daemons and tmux sessions that outlive a login still reach
+    # the new compositor.
+    #
+    # exec replaces this script, so any exit of Tessera, including a crash
+    # while locked, ends the login and returns to the login prompt. There is
+    # deliberately no fallback session: one started after a crash could
+    # bypass the lock. If the binary won't start, log in on tty2 and set
+    # SESSION=sway above (or point TESSERA_BIN at a working build).
+    export TESSERA_CONFIG TESSERA_SOCKET=wayland-tessera
+    exec "$TESSERA_BIN" >"$log" 2>&1
+    ;;
+  *)
+    exec sway
+    ;;
+esac

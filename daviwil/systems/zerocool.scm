@@ -3,8 +3,10 @@
   #:use-module (daviwil systems base)
   #:use-module (daviwil systems common)
   #:use-module (daviwil services vpn)
+  #:use-module (daviwil services proton)
   #:use-module (daviwil home-services audio)
   #:use-module (daviwil home-services slate)
+  #:use-module (daviwil home-services folio)
   #:use-module (daviwil home-services games)
   #:use-module (daviwil home-services video)
   #:use-module (daviwil home-services finance)
@@ -61,6 +63,9 @@
     ;; WireGuard VPN to 0x11.run server (hub and spoke)
     (wireguard-0x11-client-service "10.11.0.2/24")
 
+    ;; Split-tunnel ProtonVPN for AWS us-west-2 only
+    (wireguard-proton-split-service)
+
     (guix-home-config
      (home-environment
       (services (cons* (service home-pipewire-service-type)
@@ -80,6 +85,10 @@
                        ;; Persistent Slate node for remote workspace access.
                        (service home-slate-service-type
                                 '("10.11.0.2" . "https://next.useslate.org"))
+                       ;; One shared folio MCP server for agent sessions
+                       ;; (loopback HTTP on 18765), plus daily log rotation.
+                       (service home-folio-service-type)
+                       home-folio-log-rotation-service
                        common-home-services))))
 
     ;; System-specific services

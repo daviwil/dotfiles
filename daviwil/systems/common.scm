@@ -5,6 +5,7 @@
   #:use-module (daviwil home-services udiskie)
   #:use-module (gnu services)
   #:use-module (gnu packages gnupg)
+  #:use-module (gnu packages bash)
   #:use-module (gnu home)
   #:use-module (gnu home services)
   #:use-module (gnu home services pm)
@@ -39,6 +40,15 @@
                      ;; Make sure Flatpak apps are visible
                      ("XDG_DATA_DIRS" . "$XDG_DATA_DIRS:$HOME/.local/share/flatpak/exports/share")
 
+                     ;; Tessera's bar drives section runs udiskie-info, which
+                     ;; needs Gio's typelib
+                     ("GI_TYPELIB_PATH" . "$HOME/.guix-home/profile/lib/girepository-1.0${GI_TYPELIB_PATH:+:$GI_TYPELIB_PATH}")
+
+                     ;; Keep Tessera's Wayland display name the same at every
+                     ;; login, so Emacs daemons and tmux sessions that outlive a
+                     ;; login still reach the new compositor
+                     ("TESSERA_SOCKET" . "wayland-tessera")
+
                      ;; Make sure JAVA_HOME is set
                      ;; TODO:  Move this to a different service
                      ;; ("JAVA_HOME" . "$(dirname $(dirname $(readlink $(which java))))")
@@ -64,7 +74,7 @@
                               "if [ -f /run/current-system/profile/etc/profile.d/nix.sh ]; then\n"
                               "  . /run/current-system/profile/etc/profile.d/nix.sh\n"
                               "fi\n"))
-                ;; Auto-start Sway, but ONLY from a real virtual terminal.
+                ;; Auto-start the desktop, but ONLY from a real virtual terminal.
                 ;;
                 ;; The guard keys on the CONTROLLING TERMINAL, not on XDG_VTNR,
                 ;; because XDG_VTNR is inherited by every child of the session
@@ -79,10 +89,21 @@
                 ;;
                 ;; A pseudo-terminal is /dev/pts/N and never /dev/tty1, so this
                 ;; form cannot be reached by an inherited variable.
-                ,(plain-file "bash-sway-login"
+                ;;
+                ;; Tessera starts the way its README tells users to: exec from
+                ;; the login shell, so any exit, including a crash while
+                ;; locked, returns to the login prompt. ~/.local/bin/tessera
+                ;; links to the installed build, and the config is
+                ;; ~/.config/tessera/config.sgl. Output goes to a per-login log.
+                ;; With no tessera on PATH, the shell stays a normal login shell;
+                ;; run sway by hand from there (or from tty2).
+                ,(plain-file "bash-tessera-login"
                              (string-append
-                              "if [ -z \"$WAYLAND_DISPLAY\" ] && [ \"$(tty)\" = \"/dev/tty1\" ]; then\n"
-                              "  exec sway\n"
+                              "if [ -z \"$WAYLAND_DISPLAY\" ] && [ \"$(tty)\" = \"/dev/tty1\" ] \\\n"
+                              "   && command -v tessera >/dev/null; then\n"
+                              "  log_dir=${XDG_STATE_HOME:-$HOME/.local/state}/tessera\n"
+                              "  mkdir -p \"$log_dir\"\n"
+                              "  exec tessera >\"$log_dir/session-$(date +%Y%m%d-%H%M%S).log\" 2>&1\n"
                               "fi\n"))))
              (bashrc
               `(,(local-file "../files/bash-prompt")
@@ -102,21 +123,39 @@
                                              #$output)
                                   (chmod #$output #o755))))))
 
-   ;; GnuPG configuration — use pinentry-tmux for passphrase prompts
-   ;; in tmux sessions, with pinentry-curses as a fallback
+   ;; Route Slate-owned GPG/SSH requests to Slate; ordinary callers retain
+   ;; pinentry-tmux and its curses fallback. The installed bridge is optional.
    (service home-gpg-agent-service-type
             (home-gpg-agent-configuration
              (pinentry-program
-              (computed-file "pinentry-tmux"
-                #~(begin
-                    (copy-file #$(local-file "../files/pinentry-tmux")
-                               #$output)
-                    (chmod #$output #o755))))
+              (let ((fallback
+                     (computed-file "pinentry-tmux"
+                       #~(begin
+                           (copy-file #$(local-file "../files/pinentry-tmux")
+                                      #$output)
+                           (chmod #$output #o755)))))
+                (computed-file "pinentry-slate"
+                  #~(begin
+                      (call-with-output-file #$output
+                        (lambda (port)
+                          (display
+                           (string-append
+                            "#!" #$(file-append bash-minimal "/bin/sh") "\n"
+                            "if [ -x \"$HOME/.local/libexec/slate-pinentry\" ]; then\n"
+                            "  exec \"$HOME/.local/libexec/slate-pinentry\" pinentry --fallback "
+                            #$fallback " \"$@\"\n"
+                            "fi\n"
+                            "exec " #$fallback " \"$@\"\n")
+                           port)))
+                      (chmod #$output #o755)))))
              (ssh-support? #t)
              (default-cache-ttl 28800)
              (max-cache-ttl 28800)
-             (default-cache-ttl-ssh 28800)
-             (max-cache-ttl-ssh 28800)))
+             (default-cache-ttl-ssh 86400)   ; 24 h idle
+             (max-cache-ttl-ssh 604800)      ; 7 days, runner and forge pushes kept locking at 8 h
+             ;; No smartcard here: scdaemon only spammed pcsc errors, and its
+             ;; stopping took the supervised agent down with exit 2.
+             (extra-content "disable-scdaemon\n")))
 
    ;; Emacs configuration
    (service home-emacs-config-service-type)

@@ -1282,6 +1282,8 @@ I'm planning to develop a new presentation configuration using Prot's Logos pack
 
 I prefer =rcirc= as my default IRC client, it's simple and gets the job done.  I've mainly moved to using an XMPP server with biboumi as an IRC bridge, though.
 
+I'm also trying out [[https://github.com/parenworks/clatter.el][clatter.el]], an IRCv3 client with soju bouncer support, connected to my own soju instance.
+
 #+begin_src emacs-lisp :tangle emacs/modules/dw-chat.el
 
   ;; -*- lexical-binding: t; -*-
@@ -1322,12 +1324,30 @@ I prefer =rcirc= as my default IRC client, it's simple and gets the job done.  I
     ;; Unset the global key binding
     (global-set-key (kbd "C-x C-j") #'dired-jump))
 
+  ;; IRCv3 client, connected to my soju bouncer on 0x11.run (wg0 only).
+  ;; The network is named after the pass entry IRC/soju-0x11.run so that
+  ;; auth-source-pass finds the bouncer password.
+  (use-package clatter
+    :vc (:url "https://github.com/parenworks/clatter.el"
+         :rev :newest)
+    :custom
+    (clatter-networks
+     '(("soju-0x11.run"
+        :server "10.11.0.1"
+        :port 6698
+        :tls nil
+        :nick "daviwil"
+        :username "daviwil"
+        :bouncer t)))
+    :config
+    (clatter-setup))
+
   (provide 'dw-chat)
 
 #+end_src
 
 
-** =dw-0x0= - Share Text and Files with 0x0.st
+** =dw-0x0= - Share Text and Files with a 0x0.st-compatible paste service (crafterbin)
 
 The =0x0.el= package is really useful and I used it for a long time.  However, it's currently only on MELPA and I really only use a couple of the functions it provides.
 
@@ -1343,20 +1363,20 @@ Here's my own minimal implementation from scratch, please feel free to copy into
   		       (buffer-substring-no-properties (region-beginning) (region-end))
   		     (buffer-string)))
   	 (temp-file (make-temp-file "0x0" nil ".txt" contents)))
-      (message "Sending %s to 0x0.st..." temp-file)
+      (message "Sending %s to crafterbin..." temp-file)
       (let ((url (string-trim-right
   		(shell-command-to-string
-  		 (format "curl -s -F'file=@%s' https://0x0.st" temp-file)))))
+  		 (format "curl -s -F'file=@%s' https://crafterbin.glennstack.dev/" temp-file)))))
         (message "The URL is %s" url)
         (kill-new url)
         (delete-file temp-file))))
 
   (defun dw/0x0-upload-file (file-path)
     (interactive "fSelect a file to upload: ")
-    (message "Sending %s to 0x0.st..." file-path)
+    (message "Sending %s to crafterbin..." file-path)
     (let ((url (string-trim-right
   	      (shell-command-to-string
-  	       (format "curl -s -F'file=@%s' https://0x0.st" (expand-file-name file-path))))))
+  	       (format "curl -s -F'file=@%s' https://crafterbin.glennstack.dev/" (expand-file-name file-path))))))
       (message "The URL is %s" url)
       (kill-new url)))
 

@@ -1,0 +1,163 @@
+;;; Tessera configuration for David's machines, following the Sway config
+;;; next to it (~/.config/sway/config). Tessera loads this file at startup
+;;; as ~/.config/tessera/config.sgl, or the file $TESSERA_CONFIG names;
+;;; its last expression is the configuration.
+(import (tessera config)
+        (tessera bar)
+        (tessera layouts grid)
+        (tessera theme config)
+        (tessera theme bar)
+        (tessera theme colour)
+        (tessera theme palette))
+
+;; Colours, wallpaper and lock screen come from the active palette, so
+;; tessera theme apply changes them with no edit here. base is Tessera's
+;; stock config for that palette; the rest of this file changes it.
+(define palette (theme-palette))
+(define base (stock-config-for palette))
+(define (colour role alpha) (colour-sgl (palette-ref palette role) alpha))
+
+;; Docks rename the external display, so "primary" is every connector it
+;; has shown up as.
+(define primary '("DP-11" "DP-2" "DP-3" "DP-4" "DP-7" "DP-8" "HDMI-A-1"))
+(define laptop "eDP-1")
+
+;; Workspace 1 starts as a 2x2 grid on zerocool, as its Sway setup builds
+;; a 2x2 terminal grid there.
+(define workspace-1-layout
+  (and (equal? (system-name) "zerocool") (grid-layout '(2 2))))
+
+(define workspaces
+  (list (workspace "0" (list laptop))
+        (workspace "1" (list primary laptop) workspace-1-layout)
+        (workspace "2" (list primary laptop))
+        (workspace "3" (list "DP-2" primary laptop))
+        (workspace "4" (list "DP-2" laptop))
+        (workspace "5" (list laptop))))
+
+;; The palette's bundled wallpaper (an image file, or a plain colour if
+;; it could not be unpacked), filling every output.
+(define background
+  ;; Tessera 0.2 candidates return a generated-wallpaper value here, which
+  ;; output background: does not accept yet; use its rendered image instead.
+  (let ((b (config-background base)))
+    (if (or (string? b) (integer? b))
+        b
+        "/home/daviwil/.local/share/tessera/backgrounds/v1/drift/orpiment/seed-23/3840x2160.png")))
+
+;; Sway's output lines, every output at scale 2.
+(define outputs
+  (list (output "*" scale: 2 background: background background-mode: 'fill)
+        (output "DP-3" position: '(0 0))
+        (output "DP-4" position: '(0 0))
+        (output "DP-7" position: '(0 0))
+        (output "DP-8" position: '(0 0))
+        (output "DP-11" position: '(0 0))
+        (output "DP-2" position: '(1920 0))
+        (output "HDMI-A-1" position: '(1920 0))
+        (output laptop position: '(1920 1080))
+        (output "DP-9" position: '(1920 0) transform: 270)
+        (output "DP-10" position: '(1920 0) transform: 270)))
+
+;; Workspace 0 also sits on grave and Escape, Mod+Control+l locks,
+;; Mod+space opens fuzzel (settings in fuzzel.ini), and Mod+Shift+s turns the
+;; primary displays off and on, as toggle-display does under Sway. These
+;; replace any default binding on the same chord, since a repeated chord
+;; makes Tessera reject the whole config.
+(define keymap-overrides
+  (append '(("Mod+space" exec "fuzzel")
+            ("Mod+Shift+e" exec "foot" "-f" "JetBrains Mono:size=11" "emacsclient" "-a" "" "-t")
+            ("XF86MonBrightnessDown" exec "brightnessctl" "set" "5%-")
+            ("XF86MonBrightnessUp" exec "brightnessctl" "set" "5%+")
+            ("Mod+p" exec "playerctl" "play-pause")
+            ("Mod+grave" workspace "0")
+            ("Mod+Escape" workspace "0")
+            ("Mod+Shift+grave" move-to-workspace "0")
+            ("Mod+Shift+Escape" move-to-workspace "0")
+            ("Mod+Control+l" lock))
+          (list (cons "Mod+Shift+s" (cons 'output-toggle primary)))))
+
+(define keymap
+  (append (filter (lambda (binding) (not (assoc (car binding) keymap-overrides)))
+                  (config-keymap default-config))
+          keymap-overrides))
+
+;; Sway's input blocks: US and Greek layouts with Caps as Control, and
+;; the laptop touchpad's tap, disable-while-typing and middle-button
+;; emulation. Mod+Shift+space switches layout.
+(define keyboard-settings (keyboard layout: "us,gr" options: "ctrl:nocaps"))
+(define touchpad-settings (touchpad tap: #t dwt: #t middle-emulation: #t))
+
+;; Sway's bar: top, shown only while Mod is held (its "mode hide"), in
+;; JetBrains Mono 8 on Sway's $bgcolor, with Sway's date and time format
+;; on the right.
+;; Orpiment: the bar. Opaque bg1, as the house style's overlay is opaque.
+;; Bar colours are straight RGBA.
+;; The bar appears over windows, so its background is 92% opaque (#xeb)
+;; to show them faintly beneath it.
+(define bar-alpha #xeb)
+(define house-bar-style
+  (theme-bar-style palette
+    font: "JetBrains Mono 8"
+    background: (colour 'bg1 bar-alpha)
+    padding: '(0 8 0 8)))
+;; The workspace names: focused on the focus colour, visible ones in the
+;; focus colour on bg3, urgent on the urgent colour, the rest in fg2. The
+;; focused and urgent chips stay solid.
+(define house-workspaces
+  (theme-workspaces-section palette
+    style: (bar-style background: (colour 'bg1 bar-alpha) foreground: (colour 'fg2 255))
+    visible-style: (list (cons 'background (colour 'bg3 bar-alpha))
+                         (cons 'foreground (colour 'focus 255)))))
+
+(define status-bar
+  (bar position: 'top
+       outputs: '("*")
+       visibility: 'overlay
+       style: house-bar-style
+       ;; Sway's inactive_workspace colors for workspaces not on screen.
+       left: (list house-workspaces
+                   (layout-section))
+       right: (list (network-section)
+                    (drives-section)
+                    (clock-section format: "%Y-%m-%d %I:%M:%S %p W%U"
+                                   interval: 1))))
+
+;; Tessera's default idle daemon, plus an after-resume power cycle of every
+;; output: after a system suspend the external display (DP-2) stayed dark
+;; although Tessera, the kernel and wlopm all reported it on, and an output
+;; power off/on brought it back (2026-10-24). Remove once Tessera re-lights
+;; outputs on resume itself.
+;; The lock screen shows the wallpaper under the palette's lock colours.
+;; swayidle runs swaylock from a single command word, so that word is
+;; rebuilt from the same list, with -f so swaylock forks once locked.
+(define lock-command
+  (append (config-lock-command base)
+          (if (string? background) (list "--image" background "--scaling" "fill") '())))
+(define lock-word
+  (let loop ((rest (cdr lock-command)) (word (string-append (car lock-command) " -f")))
+    (if (null? rest) word (loop (cdr rest) (string-append word " " (car rest))))))
+
+(define session-helpers
+  (map (lambda (argv)
+         (if (equal? (car argv) "swayidle")
+             (append (map (lambda (word)
+                            (if (and (>= (string-length word) 9)
+                                     (equal? (substring word 0 9) "swaylock "))
+                                lock-word
+                                word))
+                          argv)
+                     (list "after-resume" "sleep 1; wlopm --off '*'; wlopm --on '*'"))
+             argv))
+       (config-session-helpers base)))
+
+(config-with base
+  bar: status-bar
+  session-helpers: session-helpers
+  workspaces: workspaces
+  outputs: outputs
+  keymap: keymap
+  keyboard: keyboard-settings
+  touchpad: touchpad-settings
+  start-workspace: "1"
+  lock-command: lock-command)
