@@ -30,7 +30,12 @@
 ;; before it's built changes nothing. The runtime profile is kept alive by its
 ;; own GC root (it's a profile created under ~/.local/share/tessera).
 (define tessera-greeter-build
-  "/home/daviwil/.local/share/tessera/builds/tessera-lock-greet-ab50cbf-greeter")
+  "/home/daviwil/.local/share/tessera/builds/tessera-lock-greet-adacd4b-greeter")
+
+;; The greeter's Vessel logo. It goes into the store with the build, since the
+;; greeter can't read it under /home and a missing --logo stops greet at startup.
+(define tessera-greeter-logo
+  "/home/daviwil/.local/share/tessera/builds/vessel-logo-adacd4b.png")
 
 ;; The session the greeter starts. greetd sources /etc/profile and ~/.profile,
 ;; then joins the command with spaces into `sh -c`, so it has to be a single
@@ -41,7 +46,7 @@
 (define tessera-greeter-session-program
   (program-file
    "tessera-vt7-session"
-   #~(let ((tessera "/home/daviwil/.local/share/tessera/builds/tessera-lock-greet-ab50cbf")
+   #~(let ((tessera "/home/daviwil/.local/share/tessera/builds/tessera-lock-greet-adacd4b")
            (log (open-file "/home/daviwil/.local/state/tessera/greeter-session.log" "a")))
        (unsetenv "TESSERA_SOCKET")
        (dup2 (fileno log) 1)
@@ -52,9 +57,11 @@
   #~(string-append "Tessera=" #$tessera-greeter-session-program))
 
 (define tessera-greeter-terminals
-  (if (file-exists? tessera-greeter-build)
+  (if (and (file-exists? tessera-greeter-build)
+           (file-exists? tessera-greeter-logo))
       (let ((tessera (local-file tessera-greeter-build "tessera-greeter-dev"
-                                 #:recursive? #t)))
+                                 #:recursive? #t))
+            (logo (local-file tessera-greeter-logo "tessera-greeter-logo.png")))
         (list (greetd-terminal-configuration
                (terminal-vt "7")
                (default-session-command
@@ -64,9 +71,12 @@
                     "tessera-greeter"
                     #~(execl #$tessera #$tessera
                              "greet" "--palette" "orpiment"
-                             ;; No wallpaper until it renders at full
-                             ;; resolution without banding.
-                             "--wallpaper" "none"
+                             "--wallpaper" "drift"
+                             "--logo" #$logo
+                             "--logo-width" "352" "--logo-height" "112"
+                             ;; The gold line is in physical pixels; these
+                             ;; are for Phantom's 3840x2160 displays at scale 2.
+                             "--handoff-line" "862" "--handoff-line-height" "4"
                              "--session" #$tessera-greeter-session)))
                   (command-args '())
                   (xdg-session-type "wayland"))))))
