@@ -8,6 +8,11 @@
 (setq ;; Yes, this is Emacs
       inhibit-startup-message t
 
+      ;; Load a package's .el over its .elc when the source is newer.  An
+      ;; in-place package-vc upgrade otherwise compiles new files against
+      ;; the old .elc files still in the directory.
+      load-prefer-newer t
+
       ;; Instruct auto-save-mode to save to the current file, not a backup file
       auto-save-default nil
 
