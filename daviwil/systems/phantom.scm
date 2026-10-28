@@ -44,7 +44,10 @@
                    (program-file
                     "tessera-greeter"
                     #~(execl #$tessera #$tessera
-                             "greet" "--palette" "orpiment")))
+                             "greet" "--palette" "orpiment"
+                             ;; No wallpaper or logo until the PNG
+                             ;; metadata bound is fixed and reviewed.
+                             "--wallpaper" "none")))
                   (command-args '())
                   (xdg-session-type "wayland"))))))
       '()))
