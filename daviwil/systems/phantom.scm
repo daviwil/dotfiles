@@ -30,7 +30,19 @@
 ;; before it's built changes nothing. The runtime profile is kept alive by its
 ;; own GC root (it's a profile created under ~/.local/share/tessera).
 (define tessera-greeter-build
-  "/home/daviwil/.local/share/tessera/builds/tessera-lock-greet-dev-greeter")
+  "/home/daviwil/.local/share/tessera/builds/tessera-lock-greet-8852d01-greeter")
+
+;; The session the greeter starts. A login shell gives it the same profile
+;; environment as the tty1 login (which only auto-starts Tessera on tty1).
+;; TESSERA_SOCKET is unset so it doesn't take the wayland-tessera name the
+;; tty1 session holds. It runs the matching build, which recognizes a greetd
+;; login without a TTY on stdin; the 0.2.1 build doesn't.
+(define tessera-greeter-session
+  (string-append
+   "Tessera=/run/current-system/profile/bin/bash -l -c '"
+   "unset TESSERA_SOCKET; "
+   "exec /home/daviwil/.local/share/tessera/builds/tessera-lock-greet-8852d01 "
+   ">>/home/daviwil/.local/state/tessera/greeter-session.log 2>&1'"))
 
 (define tessera-greeter-terminals
   (if (file-exists? tessera-greeter-build)
@@ -47,7 +59,8 @@
                              "greet" "--palette" "orpiment"
                              ;; No wallpaper or logo until the PNG
                              ;; metadata bound is fixed and reviewed.
-                             "--wallpaper" "none")))
+                             "--wallpaper" "none"
+                             "--session" #$tessera-greeter-session)))
                   (command-args '())
                   (xdg-session-type "wayland"))))))
       '()))
