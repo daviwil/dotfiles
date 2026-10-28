@@ -32,17 +32,24 @@
 (define tessera-greeter-build
   "/home/daviwil/.local/share/tessera/builds/tessera-lock-greet-8852d01-greeter")
 
-;; The session the greeter starts. A login shell gives it the same profile
-;; environment as the tty1 login (which only auto-starts Tessera on tty1).
-;; TESSERA_SOCKET is unset so it doesn't take the wayland-tessera name the
-;; tty1 session holds. It runs the matching build, which recognizes a greetd
-;; login without a TTY on stdin; the 0.2.1 build doesn't.
+;; The session the greeter starts. greetd sources /etc/profile and ~/.profile,
+;; then joins the command with spaces into `sh -c`, so it has to be a single
+;; path with no arguments. TESSERA_SOCKET is unset so this session doesn't take
+;; the wayland-tessera name the tty1 session holds. It runs the matching
+;; build, which recognizes a greetd login without a TTY on stdin; the 0.2.1
+;; build doesn't.
+(define tessera-greeter-session-program
+  (program-file
+   "tessera-vt7-session"
+   #~(let ((tessera "/home/daviwil/.local/share/tessera/builds/tessera-lock-greet-8852d01")
+           (log (open-file "/home/daviwil/.local/state/tessera/greeter-session.log" "a")))
+       (unsetenv "TESSERA_SOCKET")
+       (dup2 (fileno log) 1)
+       (dup2 (fileno log) 2)
+       (execl tessera tessera))))
+
 (define tessera-greeter-session
-  (string-append
-   "Tessera=/run/current-system/profile/bin/bash -l -c '"
-   "unset TESSERA_SOCKET; "
-   "exec /home/daviwil/.local/share/tessera/builds/tessera-lock-greet-8852d01 "
-   ">>/home/daviwil/.local/state/tessera/greeter-session.log 2>&1'"))
+  #~(string-append "Tessera=" #$tessera-greeter-session-program))
 
 (define tessera-greeter-terminals
   (if (file-exists? tessera-greeter-build)
