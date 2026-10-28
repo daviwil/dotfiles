@@ -152,13 +152,20 @@
        (filter (lambda (argv) (not (equal? (car argv) "udiskie")))
                (config-session-helpers base))))
 
-(config-with base
-  bar: status-bar
-  session-helpers: session-helpers
-  workspaces: workspaces
-  outputs: outputs
-  keymap: keymap
-  keyboard: keyboard-settings
-  touchpad: touchpad-settings
-  start-workspace: "1"
-  lock-command: lock-command)
+(define config
+  (config-with base
+    bar: status-bar
+    session-helpers: session-helpers
+    workspaces: workspaces
+    outputs: outputs
+    keymap: keymap
+    keyboard: keyboard-settings
+    touchpad: touchpad-settings
+    start-workspace: "1"
+    lock-command: lock-command))
+
+;; The launcher's icon theme. Builds before the launcher icons (0.2.1 and
+;; earlier) reject icon-theme: as an unknown field, so keep the config
+;; without it there.
+(guard (e (#t config))
+  (config-with config icon-theme: "Papirus-Dark"))
