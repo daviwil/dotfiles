@@ -19,27 +19,23 @@
 ;; Experimental Tessera greeter on VT7, for testing `tessera greet` beside the
 ;; normal agreety login on VT1-3 (which stays untouched as the way back in).
 ;;
-;; Tessera is installed as a portable build in ~/.local/share/tessera, which
-;; loads its libraries through a RUNPATH into ~/.local/share/tessera/runtime-profile.
 ;; greetd runs the greeter as the `greeter` account, which can't read /home/daviwil
-;; (mode 700), so the build is copied into the store and started through the
-;; runtime profile's own loader, with that profile's lib directory as the
-;; library path (which takes precedence over the unreachable RUNPATH).
+;; (mode 700). Tessera's portable builds load their libraries through
+;; ~/.local/share/tessera/runtime-profile, so this greeter build is a copy whose
+;; interpreter and RUNPATH point at the store path that profile resolves to.
+;; It has to run directly, not through the loader: Tessera starts its helper
+;; processes by re-executing /proc/self/exe, which would be the loader.
 ;;
-;; The terminal is only added when the dev build exists, so reconfiguring
+;; The terminal is only added when the greeter build exists, so reconfiguring
 ;; before it's built changes nothing. The runtime profile is kept alive by its
 ;; own GC root (it's a profile created under ~/.local/share/tessera).
 (define tessera-greeter-build
-  "/home/daviwil/.local/share/tessera/builds/tessera-lock-greet-dev")
+  "/home/daviwil/.local/share/tessera/builds/tessera-lock-greet-dev-greeter")
 
 (define tessera-greeter-terminals
   (if (file-exists? tessera-greeter-build)
-      (let* ((profile (canonicalize-path
-                       "/home/daviwil/.local/share/tessera/runtime-profile"))
-             (loader (string-append profile "/lib/ld-linux-x86-64.so.2"))
-             (libs (string-append profile "/lib"))
-             (tessera (local-file tessera-greeter-build "tessera-lock-greet-dev"
-                                  #:recursive? #t)))
+      (let ((tessera (local-file tessera-greeter-build "tessera-greeter-dev"
+                                 #:recursive? #t)))
         (list (greetd-terminal-configuration
                (terminal-vt "7")
                (default-session-command
@@ -47,7 +43,7 @@
                   (command
                    (program-file
                     "tessera-greeter"
-                    #~(execl #$loader #$loader "--library-path" #$libs #$tessera
+                    #~(execl #$tessera #$tessera
                              "greet" "--palette" "orpiment")))
                   (command-args '())
                   (xdg-session-type "wayland"))))))
