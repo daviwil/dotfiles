@@ -30,7 +30,7 @@
 ;; before it's built changes nothing. The runtime profile is kept alive by its
 ;; own GC root (it's a profile created under ~/.local/share/tessera).
 (define tessera-greeter-build
-  "/home/daviwil/.local/share/tessera/builds/tessera-lock-greet-bcc8269-greeter")
+  "/home/daviwil/.local/share/tessera/builds/tessera-lock-greet-4a4578f-greeter")
 
 ;; The session the greeter starts. greetd sources /etc/profile and ~/.profile,
 ;; then joins the command with spaces into `sh -c`, so it has to be a single
@@ -41,7 +41,7 @@
 (define tessera-greeter-session-program
   (program-file
    "tessera-vt7-session"
-   #~(let ((tessera "/home/daviwil/.local/share/tessera/builds/tessera-lock-greet-bcc8269")
+   #~(let ((tessera "/home/daviwil/.local/share/tessera/builds/tessera-lock-greet-4a4578f")
            (log (open-file "/home/daviwil/.local/state/tessera/greeter-session.log" "a")))
        (unsetenv "TESSERA_SOCKET")
        (dup2 (fileno log) 1)
