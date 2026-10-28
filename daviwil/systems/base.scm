@@ -3,6 +3,7 @@
   #:use-module (gnu)
   #:use-module (gnu system)
   #:use-module (gnu system nss)
+  #:use-module (gnu system pam)
   #:use-module (gnu system setuid)
   #:use-module (gnu system privilege)
   #:use-module (nongnu packages linux)
@@ -167,6 +168,14 @@
                          (program (file-append swaylock "/bin/swaylock"))
                          (using-pam? #t)
                          (using-setuid? #f)))
+
+               ;; PAM service for Tessera's built-in locker (`tessera lock`),
+               ;; which authenticates through the fixed service name "tessera".
+               ;; Without it PAM falls back to "other", which denies everyone,
+               ;; so the lock could never be dismissed. Same unix stack as
+               ;; swaylock's entry above.
+               (simple-service 'tessera-lock-pam pam-root-service-type
+                               (list (unix-pam-service "tessera")))
 
                ;; Configure the Guix service and ensure we use Nonguix substitutes
                (simple-service 'add-nonguix-substitutes
