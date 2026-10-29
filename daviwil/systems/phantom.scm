@@ -29,13 +29,25 @@
 ;; The terminal is only added when the greeter build exists, so reconfiguring
 ;; before it's built changes nothing. The runtime profile is kept alive by its
 ;; own GC root (it's a profile created under ~/.local/share/tessera).
+;;
+;; The 2026-10-29 try-out build (ab94400: Drift, launcher, notifications) is a
+;; directory holding an executable named `tessera`, so the store copy keeps
+;; that name.
 (define tessera-greeter-build
-  "/home/daviwil/.local/share/tessera/builds/tessera-lock-greet-adacd4b-greeter")
+  "/home/daviwil/.local/share/tessera/builds/tessera-tryout-ab94400-greeter")
 
 ;; The greeter's Vessel logo. It goes into the store with the build, since the
 ;; greeter can't read it under /home and a missing --logo stops greet at startup.
 (define tessera-greeter-logo
-  "/home/daviwil/.local/share/tessera/builds/vessel-logo-adacd4b.png")
+  "/home/daviwil/.local/share/tessera/builds/vessel-logo-ab94400.png")
+
+;; The try-out session build and its config, a copy of ~/.config/tessera/config.sgl
+;; with the try-out changes. The build directory goes first on PATH because
+;; `tessera lock` and Mod+Control+l find `tessera` through PATH.
+(define tessera-tryout-dir
+  "/home/daviwil/.local/share/tessera/builds/tessera-tryout-ab94400")
+(define tessera-tryout-config
+  "/home/daviwil/.local/share/tessera/tryout/config-20261029.sgl")
 
 ;; The session the greeter starts. greetd sources /etc/profile and ~/.profile,
 ;; then joins the command with spaces into `sh -c`, so it has to be a single
@@ -46,9 +58,11 @@
 (define tessera-greeter-session-program
   (program-file
    "tessera-vt7-session"
-   #~(let ((tessera "/home/daviwil/.local/share/tessera/builds/tessera-lock-greet-adacd4b")
+   #~(let ((tessera (string-append #$tessera-tryout-dir "/tessera"))
            (log (open-file "/home/daviwil/.local/state/tessera/greeter-session.log" "a")))
        (unsetenv "TESSERA_SOCKET")
+       (setenv "TESSERA_CONFIG" #$tessera-tryout-config)
+       (setenv "PATH" (string-append #$tessera-tryout-dir ":" (or (getenv "PATH") "")))
        (dup2 (fileno log) 1)
        (dup2 (fileno log) 2)
        (execl tessera tessera))))
@@ -78,7 +92,7 @@
                           (when log
                             (dup2 (fileno log) 1)
                             (dup2 (fileno log) 2)))
-                        (execl #$tessera #$tessera
+                        (execl #$(file-append tessera "/tessera") #$(file-append tessera "/tessera")
                              "greet" "--palette" "orpiment"
                              "--wallpaper" "drift"
                              "--logo" #$logo
