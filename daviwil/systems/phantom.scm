@@ -69,7 +69,16 @@
                   (command
                    (program-file
                     "tessera-greeter"
-                    #~(execl #$tessera #$tessera
+                    #~(begin
+                        ;; greetd doesn't keep the greeter's output, so send it
+                        ;; to a log the greeter account can write. Failing to
+                        ;; open it must never stop the greeter starting.
+                        (let ((log (false-if-exception
+                                    (open-file "/tmp/tessera-greeter.log" "a"))))
+                          (when log
+                            (dup2 (fileno log) 1)
+                            (dup2 (fileno log) 2)))
+                        (execl #$tessera #$tessera
                              "greet" "--palette" "orpiment"
                              "--wallpaper" "drift"
                              "--logo" #$logo
@@ -77,7 +86,7 @@
                              ;; The gold line is in physical pixels; these
                              ;; are for Phantom's 3840x2160 displays at scale 2.
                              "--handoff-line" "862" "--handoff-line-height" "4"
-                             "--session" #$tessera-greeter-session)))
+                             "--session" #$tessera-greeter-session))))
                   (command-args '())
                   (xdg-session-type "wayland"))))))
       '()))
