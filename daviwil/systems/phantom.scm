@@ -20,8 +20,9 @@
 ;; normal agreety login on VT1-3 (which stays untouched as the way back in).
 ;;
 ;; greetd runs the greeter as the `greeter` account, which can't read /home/daviwil
-;; (mode 700). Tessera's portable builds load their libraries through
-;; ~/.local/share/tessera/runtime-profile, so this greeter build is a copy whose
+;; (mode 700). Tessera's portable builds load their libraries through a runtime
+;; profile under ~/.local/share/tessera (runtime-profile-030 for the 0.3.0
+;; candidate, from its docs/examples/guix/manifest.scm), so this greeter build is a copy whose
 ;; interpreter and RUNPATH point at the store path that profile resolves to.
 ;; It has to run directly, not through the loader: Tessera starts its helper
 ;; processes by re-executing /proc/self/exe, which would be the loader.
@@ -30,24 +31,24 @@
 ;; before it's built changes nothing. The runtime profile is kept alive by its
 ;; own GC root (it's a profile created under ~/.local/share/tessera).
 ;;
-;; The 2026-10-29 try-out build (ab94400: Drift, launcher, notifications) is a
+;; The 2026-10-31 try-out build (the Tessera 0.3.0 candidate, 786bc8c) is a
 ;; directory holding an executable named `tessera`, so the store copy keeps
 ;; that name.
 (define tessera-greeter-build
-  "/home/daviwil/.local/share/tessera/builds/tessera-tryout-ab94400-greeter")
+  "/home/daviwil/.local/share/tessera/builds/tessera-tryout-030-786bc8c-greeter")
 
 ;; The greeter's Vessel logo. It goes into the store with the build, since the
 ;; greeter can't read it under /home and a missing --logo stops greet at startup.
 (define tessera-greeter-logo
-  "/home/daviwil/.local/share/tessera/builds/vessel-logo-ab94400.png")
+  "/home/daviwil/.local/share/tessera/builds/vessel-logo-030-786bc8c.png")
 
 ;; The try-out session build and its config, a copy of ~/.config/tessera/config.sgl
 ;; with the try-out changes. The build directory goes first on PATH because
 ;; `tessera lock` and Mod+Control+l find `tessera` through PATH.
 (define tessera-tryout-dir
-  "/home/daviwil/.local/share/tessera/builds/tessera-tryout-ab94400")
+  "/home/daviwil/.local/share/tessera/builds/tessera-tryout-030-786bc8c")
 (define tessera-tryout-config
-  "/home/daviwil/.local/share/tessera/tryout/config-20261029.sgl")
+  "/home/daviwil/.local/share/tessera/tryout/config-20261031-030.sgl")
 
 ;; The session the greeter starts. greetd sources /etc/profile and ~/.profile,
 ;; then joins the command with spaces into `sh -c`, so it has to be a single
