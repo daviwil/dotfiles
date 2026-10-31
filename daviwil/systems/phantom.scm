@@ -31,22 +31,22 @@
 ;; before it's built changes nothing. The runtime profile is kept alive by its
 ;; own GC root (it's a profile created under ~/.local/share/tessera).
 ;;
-;; The 2026-10-31 try-out build (the Tessera 0.3.0 candidate, 786bc8c) is a
+;; The 2026-10-31 try-out build (the Tessera 0.3.0 candidate, 9c2a2c8) is a
 ;; directory holding an executable named `tessera`, so the store copy keeps
 ;; that name.
 (define tessera-greeter-build
-  "/home/daviwil/.local/share/tessera/builds/tessera-tryout-030-786bc8c-greeter")
+  "/home/daviwil/.local/share/tessera/builds/tessera-tryout-030-9c2a2c8-greeter")
 
 ;; The greeter's Vessel logo. It goes into the store with the build, since the
 ;; greeter can't read it under /home and a missing --logo stops greet at startup.
 (define tessera-greeter-logo
-  "/home/daviwil/.local/share/tessera/builds/vessel-logo-030-786bc8c.png")
+  "/home/daviwil/.local/share/tessera/builds/vessel-logo-030-9c2a2c8.png")
 
 ;; The try-out session build and its config, a copy of ~/.config/tessera/config.sgl
 ;; with the try-out changes. The build directory goes first on PATH because
 ;; `tessera lock` and Mod+Control+l find `tessera` through PATH.
 (define tessera-tryout-dir
-  "/home/daviwil/.local/share/tessera/builds/tessera-tryout-030-786bc8c")
+  "/home/daviwil/.local/share/tessera/builds/tessera-tryout-030-9c2a2c8")
 (define tessera-tryout-config
   "/home/daviwil/.local/share/tessera/tryout/config-20261031-030.sgl")
 
