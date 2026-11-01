@@ -42,31 +42,39 @@
 (define tessera-greeter-logo
   "/home/daviwil/.local/share/tessera/builds/vessel-logo-030-9c2a2c8.png")
 
-;; The try-out session build and its config, a copy of ~/.config/tessera/config.sgl
-;; with the try-out changes. The build directory goes first on PATH because
-;; `tessera lock` and Mod+Control+l find `tessera` through PATH.
-(define tessera-tryout-dir
-  "/home/daviwil/.local/share/tessera/builds/tessera-tryout-030-9c2a2c8")
+;; The try-out session is the launcher-blend dev build (7933e48), run from a
+;; frozen checkout with prebuilt artifacts through its scripts/run-session, so no
+;; release build is needed. run-session enters the Guix shell from the checkout's
+;; channels.scm and nested-manifest.scm (warm in the store; a gc between logins
+;; means the next login rebuilds it). Its build/dev-bin goes first on PATH because
+;; `tessera lock` and Mod+Control+l find `tessera` through PATH. The config is a
+;; copy of the 0.3.0 try-out config with Mod+space pointed at this build.
+(define tessera-tryout-checkout
+  "/home/daviwil/Projects/Code/sigil/tryout-tessera-launcher-7933e48")
 (define tessera-tryout-config
-  "/home/daviwil/.local/share/tessera/tryout/config-20261031-030.sgl")
+  "/home/daviwil/.local/share/tessera/tryout/config-20261101-launcher.sgl")
 
 ;; The session the greeter starts. greetd sources /etc/profile and ~/.profile,
 ;; then joins the command with spaces into `sh -c`, so it has to be a single
-;; path with no arguments. TESSERA_SOCKET is unset so this session doesn't take
-;; the wayland-tessera name the tty1 session holds. It runs the matching
-;; build, which recognizes a greetd login without a TTY on stdin; the 0.2.1
-;; build doesn't.
+;; path with no arguments. TESSERA_SOCKET is wayland-tessera-dev so this session
+;; doesn't take the wayland-tessera name the tty1 session holds. TESSERA_THEME_LIVE
+;; leaves Emacs out of `tessera theme`, so a theme change here can't reach the
+;; Emacs servers of the tty1 session. stdin is /dev/null, as greetd gives it no TTY.
 (define tessera-greeter-session-program
   (program-file
    "tessera-vt7-session"
-   #~(let ((tessera (string-append #$tessera-tryout-dir "/tessera"))
-           (log (open-file "/home/daviwil/.local/state/tessera/greeter-session.log" "a")))
-       (unsetenv "TESSERA_SOCKET")
+   #~(let ((log (open-file "/home/daviwil/.local/state/tessera-tryout-launcher.log" "a"))
+           (null (open-file "/dev/null" "r")))
+       (chdir #$tessera-tryout-checkout)
+       (setenv "PATH" (string-append #$tessera-tryout-checkout "/build/dev-bin:"
+                                     (or (getenv "PATH") "")))
+       (setenv "TESSERA_SOCKET" "wayland-tessera-dev")
        (setenv "TESSERA_CONFIG" #$tessera-tryout-config)
-       (setenv "PATH" (string-append #$tessera-tryout-dir ":" (or (getenv "PATH") "")))
+       (setenv "TESSERA_THEME_LIVE" "tessera,foot,tmux,mako")
+       (dup2 (fileno null) 0)
        (dup2 (fileno log) 1)
        (dup2 (fileno log) 2)
-       (execl tessera tessera))))
+       (execlp "bash" "bash" "scripts/run-session"))))
 
 (define tessera-greeter-session
   #~(string-append "Tessera=" #$tessera-greeter-session-program))
