@@ -5,6 +5,7 @@
   #:use-module (gnu home services sound)
   #:use-module (gnu services ssh)
   #:use-module (gnu packages file-systems)
+  #:use-module (gnu packages glib)
   #:use-module (nongnu packages linux)
   #:use-module (nongnu packages nvidia)
   #:use-module (nongnu services nvidia)
@@ -63,11 +64,27 @@
 ;; doesn't take the wayland-tessera name the tty1 session holds. TESSERA_THEME_LIVE
 ;; leaves Emacs out of `tessera theme`, so a theme change here can't reach the
 ;; Emacs servers of the tty1 session. stdin is /dev/null, as greetd gives it no TTY.
+;;
+;; A login session publishes its display to the session bus, shepherd and tmux,
+;; and restarts the portals under it. Run as a second session on the shared
+;; user services, that pointed tty1's portals and tmux at VT7's display
+;; (2026-11-01). So the try-out gets its own bus (dbus-run-session), its own
+;; tmux socket directory, and a shepherd socket path that doesn't exist, which
+;; the publish step skips. Terminals in VT7 then reach tty1's tmux only with
+;; an explicit -S, and tty1's shepherd only with herd -s.
 (define tessera-greeter-session-program
   (program-file
    "tessera-vt7-session"
    #~(let ((log (open-file "/home/daviwil/.local/state/tessera-tryout-launcher.log" "a"))
-           (null (open-file "/dev/null" "r")))
+           (null (open-file "/dev/null" "r"))
+           (runtime (or (getenv "XDG_RUNTIME_DIR") "/run/user/1000")))
+       (let ((tmux-dir (string-append runtime "/tessera-tryout-tmux")))
+         (unless (file-exists? tmux-dir)
+           (mkdir tmux-dir #o700))
+         (chmod tmux-dir #o700)
+         (setenv "TMUX_TMPDIR" tmux-dir))
+       (setenv "SHEPHERD_SOCKET" (string-append runtime "/tessera-tryout-no-shepherd"))
+       (unsetenv "DBUS_SESSION_BUS_ADDRESS")
        (chdir #$tessera-tryout-checkout)
        (setenv "PATH" (string-append #$tessera-tryout-checkout "/build/bundle/bin:"
                                      (or (getenv "PATH") "")))
@@ -77,7 +94,8 @@
        (dup2 (fileno null) 0)
        (dup2 (fileno log) 1)
        (dup2 (fileno log) 2)
-       (execlp "bash" "bash" "build/bundle/run-bundle-session"))))
+       (execl #$(file-append dbus "/bin/dbus-run-session") "dbus-run-session" "--"
+              "bash" "build/bundle/run-bundle-session"))))
 
 (define tessera-greeter-session
   #~(string-append "Tessera=" #$tessera-greeter-session-program))
