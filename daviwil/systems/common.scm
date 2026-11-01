@@ -97,9 +97,12 @@
                 ;; ~/.config/tessera/config.sgl. Output goes to a per-login log.
                 ;; With no tessera on PATH, the shell stays a normal login shell;
                 ;; run sway by hand from there (or from tty2).
+                ;; Phantom now uses greetd's explicit store session instead.
+                ;; Its profile must not exec the old ~/.local/bin build first.
                 ,(plain-file "bash-tessera-login"
                              (string-append
                               "if [ -z \"$WAYLAND_DISPLAY\" ] && [ \"$(tty)\" = \"/dev/tty1\" ] \\\n"
+                              "   && [ \"$(hostname)\" != phantom ] \\\n"
                               "   && command -v tessera >/dev/null; then\n"
                               "  log_dir=${XDG_STATE_HOME:-$HOME/.local/state}/tessera\n"
                               "  mkdir -p \"$log_dir\"\n"

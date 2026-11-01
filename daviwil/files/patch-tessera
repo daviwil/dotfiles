@@ -1,0 +1,47 @@
+#!/usr/bin/env bash
+# Patch the ELF loader and RPATH while preserving Tessera's embedded application.
+# Requires Bash, GNU coreutils and patchelf. Writes a new file, never the input.
+set -euo pipefail
+
+fail() { printf 'patch-tessera: %s\n' "$*" >&2; exit 1; }
+[[ $# == 4 ]] || fail 'usage: patch-tessera INPUT OUTPUT INTERPRETER RPATH'
+input=$1
+output=$2
+interpreter=$3
+rpath=$4
+[[ -f $input && -r $input ]] || fail 'input must be a readable regular file'
+[[ ! -e $output && ! -L $output ]] || fail 'output already exists'
+[[ $interpreter == /* && -x $interpreter ]] || fail 'interpreter must be an absolute executable path'
+[[ -n $rpath ]] || fail 'RPATH must not be empty'
+[[ $(head -c 4 -- "$input") == $'\177ELF' ]] || fail 'input is not an ELF executable'
+
+size=$(stat -c %s -- "$input")
+(( size > 16 )) || fail 'input is too small'
+magic=$(tail -c 16 -- "$input" | head -c 6)
+[[ $magic == SGLPAK ]] || fail 'input has no Tessera bundle trailer; use the original download'
+reserved=$(tail -c 10 -- "$input" | head -c 2 | od -An -tu2 --endian=little)
+(( reserved == 0 )) || fail 'unsupported bundle trailer'
+offset=$(tail -c 8 -- "$input" | od -An -tu8 --endian=little)
+(( offset > 0 && offset < size - 16 )) || fail 'invalid bundle offset'
+archive_size=$((size - offset - 16))
+
+scratch=$(mktemp -d -- "$(dirname -- "$output")/.tessera-patch.XXXXXX")
+trap 'rm -rf -- "$scratch"' EXIT
+head -c "$offset" -- "$input" > "$scratch/elf"
+dd if="$input" of="$scratch/archive" iflag=skip_bytes,count_bytes \
+  skip="$offset" count="$archive_size" status=none
+
+# Only this prefix is an ELF file. patchelf may grow it or move its sections.
+patchelf --set-interpreter "$interpreter" --set-rpath "$rpath" "$scratch/elf"
+new_offset=$(stat -c %s -- "$scratch/elf")
+cat -- "$scratch/elf" "$scratch/archive" > "$scratch/result"
+{
+  printf 'SGLPAK\0\0'
+  for ((i = 0; i < 8; i++)); do
+    printf '%b' "\\$(printf '%03o' "$(((new_offset >> (8 * i)) & 255))")"
+  done
+} >> "$scratch/result"
+chmod 755 "$scratch/result"
+# The temporary file is beside OUTPUT: linking publishes it without clobbering.
+ln -T -- "$scratch/result" "$output"
+printf 'Patched Tessera written to %s\n' "$output"

@@ -167,7 +167,7 @@
                          (name "swaylock")
                          (program (file-append swaylock "/bin/swaylock"))
                          (using-pam? #t)
-                         (using-setuid? #f)))
+                         (using-setuid? #t)))
 
                ;; PAM service for Tessera's built-in locker (`tessera lock`),
                ;; which authenticates through the fixed service name "tessera".

@@ -126,25 +126,18 @@
 ;; although Tessera, the kernel and wlopm all reported it on, and an output
 ;; power off/on brought it back (2026-10-24). Remove once Tessera re-lights
 ;; outputs on resume itself.
-;; The lock screen shows the wallpaper under the palette's lock colours.
-;; swayidle runs swaylock from a single command word, so that word is
-;; rebuilt from the same list, with -f so swaylock forks once locked.
+;; The built-in locker handles Mod+Control+l and abandoned-lock recovery.
+;; Tessera rewrites stock swayidle's "swaylock -f" words to its acknowledged
+;; `tessera lock --background` command when lock.enabled? is true, including
+;; before-sleep. Keep those words intact so the rewriting stays authoritative.
+;; This command remains the fallback when the built-in setting is disabled.
 (define lock-command
   (append (config-lock-command base)
           (if (string? background) (list "--image" background "--scaling" "fill") '())))
-(define lock-word
-  (let loop ((rest (cdr lock-command)) (word (string-append (car lock-command) " -f")))
-    (if (null? rest) word (loop (cdr rest) (string-append word " " (car rest))))))
-
 (define session-helpers
   (map (lambda (argv)
          (if (equal? (car argv) "swayidle")
-             (append (map (lambda (word)
-                            (if (and (>= (string-length word) 9)
-                                     (equal? (substring word 0 9) "swaylock "))
-                                lock-word
-                                word))
-                          argv)
+             (append argv
                      (list "after-resume" "sleep 1; wlopm --off '*'; wlopm --on '*'"))
              argv))
        ;; udiskie already runs as a Guix Home service, so Tessera's
@@ -162,6 +155,7 @@
     keyboard: keyboard-settings
     touchpad: touchpad-settings
     start-workspace: "1"
+    lock: (lock enabled?: #t palette: (palette-id palette) wallpaper: "drift" output: "pointer")
     lock-command: lock-command))
 
 ;; The launcher's icon theme. Builds before the launcher icons (0.2.1 and
