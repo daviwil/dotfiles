@@ -42,17 +42,20 @@
 (define tessera-greeter-logo
   "/home/daviwil/.local/share/tessera/builds/vessel-logo-030-9c2a2c8.png")
 
-;; The try-out session is the launcher-blend dev build (7933e48), run from a
-;; frozen checkout with prebuilt artifacts through its scripts/run-session, so no
-;; release build is needed. run-session enters the Guix shell from the checkout's
-;; channels.scm and nested-manifest.scm (warm in the store; a gc between logins
-;; means the next login rebuilds it). Its build/dev-bin goes first on PATH because
-;; `tessera lock` and Mod+Control+l find `tessera` through PATH. The config is a
-;; copy of the 0.3.0 try-out config with Mod+space pointed at this build.
+;; The try-out session is the launcher-blend build (7933e48) as a local bytecode
+;; bundle in the frozen checkout's build/bundle, started by its
+;; run-bundle-session. The dev build loaded 35 modules from source on every
+;; start (about 28 s of black screen); the bundle starts in under a second.
+;; run-bundle-session enters the Guix shell from the checkout's channels.scm and
+;; nested-manifest.scm (warm in the store; a gc between logins means the next
+;; login rebuilds it). build/bundle/bin holds a `tessera` wrapper and goes first
+;; on PATH, because `tessera lock` and Mod+Control+l find `tessera` through PATH.
+;; The config is a copy of the launcher try-out config with Mod+space pointed at
+;; that wrapper.
 (define tessera-tryout-checkout
   "/home/daviwil/Projects/Code/sigil/tryout-tessera-launcher-7933e48")
 (define tessera-tryout-config
-  "/home/daviwil/.local/share/tessera/tryout/config-20261101-launcher.sgl")
+  "/home/daviwil/.local/share/tessera/tryout/config-20261101-bundle.sgl")
 
 ;; The session the greeter starts. greetd sources /etc/profile and ~/.profile,
 ;; then joins the command with spaces into `sh -c`, so it has to be a single
@@ -66,7 +69,7 @@
    #~(let ((log (open-file "/home/daviwil/.local/state/tessera-tryout-launcher.log" "a"))
            (null (open-file "/dev/null" "r")))
        (chdir #$tessera-tryout-checkout)
-       (setenv "PATH" (string-append #$tessera-tryout-checkout "/build/dev-bin:"
+       (setenv "PATH" (string-append #$tessera-tryout-checkout "/build/bundle/bin:"
                                      (or (getenv "PATH") "")))
        (setenv "TESSERA_SOCKET" "wayland-tessera-dev")
        (setenv "TESSERA_CONFIG" #$tessera-tryout-config)
@@ -74,7 +77,7 @@
        (dup2 (fileno null) 0)
        (dup2 (fileno log) 1)
        (dup2 (fileno log) 2)
-       (execlp "bash" "bash" "scripts/run-session"))))
+       (execlp "bash" "bash" "build/bundle/run-bundle-session"))))
 
 (define tessera-greeter-session
   #~(string-append "Tessera=" #$tessera-greeter-session-program))
