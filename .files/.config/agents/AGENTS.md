@@ -1,6 +1,7 @@
 # Instructions for every agent session (Claude Code and Codex)
 
 - Don't mention Claude or AI in commit messages.
+- Use American English everywhere: prose, docs, comments, commit messages, identifiers and file names. Write `color`, `colors.sgl`, `behavior`, `initialize`, `center`, `license` (noun and verb), `canceled`, not `colour`, `colours.sgl`, `behaviour`, `initialise`, `centre`, `licence`, `cancelled`. Exception: names you don't control, such as an upstream API, a CSS property or a quoted title, keep their own spelling.
 
 ## Scripts in Sigil projects are written in Sigil
 
