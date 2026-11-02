@@ -19,6 +19,7 @@ Either way, add the pattern you needed to the cookbook, or note it for the cookb
 These exceptions are allowed. Name the one you're using in your task note:
 - the script runs before a Sigil toolchain exists (bootstrap, first build);
 - the script runs on a host that has no Sigil (Guix system configs, runner provisioning);
-- it's a test harness that can't depend on the compiler under test.
+- it's a test harness that can't depend on the compiler under test;
+- it's JavaScript that loads or runs WebAssembly output (direct-WASM and Wasm runtime tests run in Node by design).
 
 Existing Bash, Python and JS scripts stay until they're rewritten. Small fixes to them in place are fine.
