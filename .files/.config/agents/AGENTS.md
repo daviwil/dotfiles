@@ -1,0 +1,24 @@
+# Instructions for every agent session (Claude Code and Codex)
+
+- Don't mention Claude or AI in commit messages.
+
+## Scripts in Sigil projects are written in Sigil
+
+In any Sigil project (the Sigil monorepo and every other repo under `~/Projects/Code/sigil`), write new scripts, test harnesses, gates, job drivers and automation with `(sigil shell)`. Don't write new Bash, Python or JavaScript for these. The goal is for Sigil to be as good a scripting language as Bash, Python and JS, or better, and every script you write is evidence for or against that.
+
+Read these before writing a script:
+- the guide: `~/Projects/Code/sigil/sigil/docs/guides/shell-scripting.md`, and `docs/guides/shell-cookbook.md` once it exists;
+- the API: `~/Projects/Code/sigil/sigil/packages/sigil-shell/` (its README and `src/`);
+- known rough edges: `~/Ops/folio/notes/topics/sigil-shell-agent-feedback.md` and `sigil-shell-field-feedback.md`.
+
+When `(sigil shell)` can't do what you need, never fall back to Bash, Python or JS without saying so. Do one of these:
+1. Fix it in Sigil, with tests, on your branch, under the normal review rules for Sigil changes. Prefer this when the fix is small.
+2. File it as a folio task tagged `sigil-shell-gap`, giving the exact job you were trying to do. Then record a temporary exception in your task note that names the gap.
+Either way, add the pattern you needed to the cookbook, or note it for the cookbook.
+
+These exceptions are allowed. Name the one you're using in your task note:
+- the script runs before a Sigil toolchain exists (bootstrap, first build);
+- the script runs on a host that has no Sigil (Guix system configs, runner provisioning);
+- it's a test harness that can't depend on the compiler under test.
+
+Existing Bash, Python and JS scripts stay until they're rewritten. Small fixes to them in place are fine.
