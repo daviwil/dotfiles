@@ -3,8 +3,11 @@
 ;;; as ~/.config/tessera/config.sgl, or the file $TESSERA_CONFIG names;
 ;;; its last expression is the configuration.
 (import (tessera config)
+        (tessera bar)
         (tessera layouts grid)
         (tessera theme config)
+        (tessera theme bar)
+        (tessera theme colour)
         (tessera theme palette))
 
 ;; Colors, wallpaper and lock screen come from the active palette, so
@@ -12,6 +15,20 @@
 ;; stock config for that palette; the rest of this file changes it.
 (define palette (theme-palette))
 (define base (stock-config-for palette))
+
+;; Tessera's stock bar, with an 80% opaque background (#xcc) instead of
+;; an opaque one. Bar colors are straight RGBA.
+(define bar-alpha #xcc)
+(define (bar-colour role) (colour-sgl (palette-ref palette role) bar-alpha))
+(define translucent-bar
+  (bar style: (theme-bar-style palette background: (bar-colour 'bg1))
+       left: (list (theme-workspaces-section palette
+                     style: (bar-style background: (bar-colour 'bg1)
+                                       foreground: (colour-sgl (palette-ref palette 'fg2) 255)))
+                   (layout-section))
+       center: (list (clock-section))
+       right: (list (brightness-section) (battery-section) (volume-section)
+                    (network-section) (drives-section) (nightlight-section))))
 
 ;; Docks rename the external display, so "primary" is every connector it
 ;; has shown up as.
@@ -101,6 +118,7 @@
 
 (define config
   (config-with base
+    bar: translucent-bar
     session-helpers: session-helpers
     workspaces: workspaces
     outputs: outputs
