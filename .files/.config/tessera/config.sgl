@@ -3,11 +3,8 @@
 ;;; as ~/.config/tessera/config.sgl, or the file $TESSERA_CONFIG names;
 ;;; its last expression is the configuration.
 (import (tessera config)
-        (tessera bar)
         (tessera layouts grid)
         (tessera theme config)
-        (tessera theme bar)
-        (tessera theme colour)
         (tessera theme palette))
 
 ;; Colors, wallpaper and lock screen come from the active palette, so
@@ -15,7 +12,6 @@
 ;; stock config for that palette; the rest of this file changes it.
 (define palette (theme-palette))
 (define base (stock-config-for palette))
-(define (colour role alpha) (colour-sgl (palette-ref palette role) alpha))
 
 ;; Docks rename the external display, so "primary" is every connector it
 ;; has shown up as.
@@ -79,41 +75,6 @@
 (define keyboard-settings (keyboard layout: "us,gr" options: "ctrl:nocaps"))
 (define touchpad-settings (touchpad tap: #t dwt: #t middle-emulation: #t))
 
-;; Sway's bar: top, shown only while Mod is held (its "mode hide"), in
-;; JetBrains Mono 8 on Sway's $bgcolor, with Sway's date and time format
-;; on the right.
-;; Orpiment: the bar. Opaque bg1, as the house style's overlay is opaque.
-;; Bar colors are straight RGBA.
-;; The bar appears over windows, so its background is 92% opaque (#xeb)
-;; to show them faintly beneath it.
-(define bar-alpha #xeb)
-(define house-bar-style
-  (theme-bar-style palette
-    font: "JetBrains Mono 8"
-    background: (colour 'bg1 bar-alpha)
-    padding: '(0 8 0 8)))
-;; The workspace names: focused on the focus colour, visible ones in the
-;; focus colour on bg3, urgent on the urgent colour, the rest in fg2. The
-;; focused and urgent chips stay solid.
-(define house-workspaces
-  (theme-workspaces-section palette
-    style: (bar-style background: (colour 'bg1 bar-alpha) foreground: (colour 'fg2 255))
-    visible-style: (list (cons 'background (colour 'bg3 bar-alpha))
-                         (cons 'foreground (colour 'focus 255)))))
-
-(define status-bar
-  (bar position: 'top
-       outputs: '("*")
-       visibility: 'overlay
-       style: house-bar-style
-       ;; Sway's inactive_workspace colors for workspaces not on screen.
-       left: (list house-workspaces
-                   (layout-section))
-       right: (list (network-section)
-                    (drives-section)
-                    (clock-section format: "%Y-%m-%d %I:%M:%S %p W%U"
-                                   interval: 1))))
-
 ;; Tessera's default idle daemon, plus an after-resume power cycle of every
 ;; output: after a system suspend the external display (DP-2) stayed dark
 ;; although Tessera, the kernel and wlopm all reported it on, and an output
@@ -140,7 +101,6 @@
 
 (define config
   (config-with base
-    bar: status-bar
     session-helpers: session-helpers
     workspaces: workspaces
     outputs: outputs

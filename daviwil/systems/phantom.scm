@@ -48,7 +48,9 @@
        ;; as the old tty1 login, and force matching locker/helper executables.
        (setenv "TESSERA_LOGIN_SESSION" "1")
        (setenv "TESSERA_SOCKET" "wayland-tessera")
-       (setenv "TESSERA_CONFIG" #$(local-file "../../.files/.config/tessera/config.sgl"))
+       ;; No TESSERA_CONFIG: Tessera reads ~/.config/tessera/config.sgl, the
+       ;; dotfiles symlink, so edits and `tessera theme apply` reloads take
+       ;; effect without a reconfigure.
        (setenv "PATH" (string-append #$tessera "/bin:" (or (getenv "PATH") "")))
        (execl #$(file-append tessera "/bin/tessera") "tessera"))))
 
