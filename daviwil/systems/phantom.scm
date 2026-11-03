@@ -21,12 +21,12 @@
   #:use-module (daviwil home phantom))
 
 ;; Build proof is permitted, but a 0.3.0 graphical login must never deploy.
-;; Once the single executable hash in packages/tessera.scm names 0.3.1,
+;; Once the single executable hash in packages/tessera.scm names 0.4.0,
 ;; this guard no longer needs the explicit build-only opt-in.
 (when (and (string=? tessera-executable-sha256
                     "465623ac6c4ae2b47984c05c1ba18a32338a50aadd97296a83a6193cc378ee21")
            (not (equal? (getenv "TESSERA_PACKAGE_PROOF") "1")))
-  (error "Tessera 0.3.0 is build-proof only; pin the reviewed 0.3.1 executable before reconfiguring"))
+  (error "Tessera 0.3.0 is build-proof only; pin the reviewed 0.4.0 executable before reconfiguring"))
 
 (define tessera-session
   (program-file

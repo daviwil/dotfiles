@@ -8,9 +8,9 @@
   #:use-module ((guix licenses) #:prefix license:)
   #:export (tessera tessera-executable-sha256))
 
-;; PROOF ONLY: 0.3.0 has a greeter password disclosure. Change this ONE value
-;; to the published 0.3.1 linux-amd64 executable SHA-256 before deployment,
-;; then repeat both builds and the CLI/config checks. Recheck its manifest too.
+;; This is the ONE release switch: the general/linux-amd64 executable SHA-256.
+;; Pin the reviewed 0.4.0 release build, check its manifest and repeat both
+;; builds and CLI/config checks. Phantom refuses the vulnerable 0.3.0 proof pin.
 (define tessera-executable-sha256
   "465623ac6c4ae2b47984c05c1ba18a32338a50aadd97296a83a6193cc378ee21")
 

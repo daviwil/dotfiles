@@ -10,7 +10,7 @@
         (tessera theme colour)
         (tessera theme palette))
 
-;; Colours, wallpaper and lock screen come from the active palette, so
+;; Colors, wallpaper and lock screen come from the active palette, so
 ;; tessera theme apply changes them with no edit here. base is Tessera's
 ;; stock config for that palette; the rest of this file changes it.
 (define palette (theme-palette))
@@ -38,7 +38,8 @@
 ;; Keep the palette's wallpaper value so theme changes reach every output.
 (define background (config-background base))
 
-;; Sway's output lines, every output at scale 2.
+;; Keep every output at explicit scale 2, including unknown connectors.
+;; This overrides 0.4.0's automatic high-density scale, preserving positions.
 (define outputs
   (list (output "*" scale: 2 background: background background-mode: 'fill)
         (output "DP-3" position: '(0 0))
@@ -83,7 +84,7 @@
 ;; JetBrains Mono 8 on Sway's $bgcolor, with Sway's date and time format
 ;; on the right.
 ;; Orpiment: the bar. Opaque bg1, as the house style's overlay is opaque.
-;; Bar colours are straight RGBA.
+;; Bar colors are straight RGBA.
 ;; The bar appears over windows, so its background is 92% opaque (#xeb)
 ;; to show them faintly beneath it.
 (define bar-alpha #xeb)
