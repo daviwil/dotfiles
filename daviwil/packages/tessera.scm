@@ -12,7 +12,7 @@
 ;; Pin the reviewed 0.4.0 release build, check its manifest and repeat both
 ;; builds and CLI/config checks. Phantom refuses the vulnerable 0.3.0 proof pin.
 (define tessera-executable-sha256
-  "465623ac6c4ae2b47984c05c1ba18a32338a50aadd97296a83a6193cc378ee21")
+  "79706f09e25d4de36a8c405464ceb5fbfda384b0b275a0e8e6e2d9bedbdd2192")
 
 ;; From 0.3.0's docs/examples/guix/manifest.scm and the registry's
 ;; BUILD-MANIFEST.txt / HOST-LIBRARIES.tsv (including the SVG dlopen path).
