@@ -108,6 +108,8 @@
     keyboard: keyboard-settings
     touchpad: touchpad-settings
     start-workspace: "1"
+    ;; Trying a larger notification font than the 0.4.0 default (monospace 10).
+    notifications: (notifications font: "JetBrains Mono 12")
     lock: (lock enabled?: #t palette: (palette-id palette) wallpaper: "drift" output: "pointer")
     lock-command: lock-command))
 
