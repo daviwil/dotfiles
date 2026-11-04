@@ -13,7 +13,6 @@
   #:use-module (daviwil systems base)
   #:use-module (daviwil systems common)
   #:use-module (daviwil services vpn)
-  #:use-module (daviwil services proton)
   #:use-module (daviwil home-services slate)
   #:use-module (daviwil home-services video)
   #:use-module (daviwil home-services streaming)
@@ -132,8 +131,6 @@
     ;; WireGuard VPN to 0x11.run server
     (wireguard-0x11-client-service "10.11.0.3/24")
 
-    ;; Split-tunnel ProtonVPN for AWS us-west-2 only
-    (wireguard-proton-split-service)
     (guix-home-config phantom-home-environment)))))
 
 ;; System-specific services
