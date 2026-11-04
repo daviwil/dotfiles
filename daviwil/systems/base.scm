@@ -21,7 +21,7 @@
 
 (use-package-modules audio video nfs certs shells ssh linux bash emacs gnome
                      networking wm fonts libusb cups freedesktop file-systems
-                     version-control package-management vim)
+                     version-control package-management rsync vim)
 
 ;; eMudhra's intermediate CA keys were compromised in October 2026, and
 ;; Mozilla removed the roots that signed them.  Guix fixed nss-certs with a
@@ -119,6 +119,7 @@
                     intel-media-driver/nonfree
                     libva-utils
                     ntfs-3g
+                    rsync
                     stow
                     vim
                     %base-packages)))
