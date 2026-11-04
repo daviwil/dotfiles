@@ -11,8 +11,11 @@
   #:use-module (daviwil home-services video)
   #:use-module (daviwil home-services finance)
   #:use-module (daviwil home-services streaming)
+  #:use-module (daviwil packages tessera)
+  #:use-module (daviwil systems tessera)
   #:use-module (gnu)
   #:use-module (gnu home)
+  #:use-module (gnu home services)
   #:use-module (gnu home services sound)
   #:use-module (gnu packages file-systems)
   #:use-module (gnu services)
@@ -58,7 +61,13 @@
 
  (services
   (append
-   (operating-system-user-services base-operating-system)
+   ;; Replace the inherited terminals: the packaged Tessera login on VT1
+   ;; and text recovery on VT2/3, the same as Phantom.
+   (modify-services (operating-system-user-services base-operating-system)
+     (greetd-service-type config =>
+                          (greetd-configuration
+                           (inherit config)
+                           (terminals tessera-terminals))))
     (list
     ;; WireGuard VPN to 0x11.run server (hub and spoke)
     (wireguard-0x11-client-service "10.11.0.2/24")
@@ -68,7 +77,9 @@
 
     (guix-home-config
      (home-environment
-      (services (cons* (service home-pipewire-service-type)
+      (services (cons* (simple-service 'tessera-profile home-profile-service-type
+                                       (list tessera))
+                       (service home-pipewire-service-type)
                        (service home-video-service-type)
                        ;; Removed for new due to packages that don't build
                        ;;(service home-audio-service-type)
