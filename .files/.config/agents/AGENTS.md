@@ -24,3 +24,11 @@ These exceptions are allowed. Name the one you're using in your task note:
 - it's JavaScript that loads or runs WebAssembly output (direct-WASM and Wasm runtime tests run in Node by design).
 
 Existing Bash, Python and JS scripts stay until they're rewritten. Small fixes to them in place are fine.
+
+## Sigil code conventions
+
+- `(sigil core)` is implicit. Don't import it explicitly.
+- Use hierarchical module namespaces, such as `(cloudflare r2 signing)` or `(rezvibe assets storage)`. Don't flatten module groups into hyphenated names. Established hyphenated package or procedure names are fine.
+- Write readable Sigil, with proper line breaks and consistent indentation. Give substantial bindings, condition branches and body expressions their own lines. Don't compress whole procedures into dense one-line expressions.
+- Read the relevant library APIs before using them. Keep reusable infrastructure in shared libraries and product-specific policy in the application.
+- Keep these shared conventions here, not duplicated in each repo's AGENTS.md. Project-specific architecture, commands and exceptions belong in that repo.
