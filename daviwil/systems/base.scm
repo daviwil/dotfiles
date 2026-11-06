@@ -23,6 +23,24 @@
                      networking wm fonts libusb cups freedesktop file-systems
                      version-control package-management rsync vim)
 
+;; Adding a saved Wi-Fi network needs this one NetworkManager action, which
+;; polkit otherwise answers by asking for an admin password.  Tessera has no
+;; polkit agent to show that prompt, so the request would simply be denied.
+;; Grant only this action, and only to a wheel user in an active local session.
+(define polkit-networkmanager-profiles
+  (file-union
+   "polkit-networkmanager-profiles"
+   `(("share/polkit-1/rules.d/50-networkmanager-profiles.rules"
+      ,(plain-file
+        "50-networkmanager-profiles.rules"
+        "polkit.addRule(function(action, subject) {
+    if (action.id == \"org.freedesktop.NetworkManager.settings.modify.system\"
+        && subject.local && subject.active && subject.isInGroup(\"wheel\")) {
+        return polkit.Result.YES;
+    }
+});
+")))))
+
 ;; eMudhra's intermediate CA keys were compromised in October 2026, and
 ;; Mozilla removed the roots that signed them.  Guix fixed nss-certs with a
 ;; graft in 7608a9954a7, but our channel pin predates it, so drop the same
@@ -192,6 +210,9 @@
 
                ;; Set up Polkit to allow `wheel' users to run admin tasks
                polkit-wheel-service
+               (simple-service 'polkit-networkmanager-profiles
+                               polkit-service-type
+                               (list polkit-networkmanager-profiles))
 
                ;; Give certain programs super-user access
                (simple-service 'mount-setuid-helpers
