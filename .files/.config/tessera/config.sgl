@@ -4,7 +4,7 @@
 ;;; its last expression is the configuration.
 (import (tessera config)
         (tessera bar)
-        (tessera layouts grid)
+        (tessera boxes specs)
         (tessera theme config)
         (tessera theme bar)
         (tessera theme colour)
@@ -36,17 +36,21 @@
 (define laptop "eDP-1")
 
 ;; Workspace 1 starts as a 2x2 grid on zerocool, as its Sway setup builds
-;; a 2x2 terminal grid there.
-(define workspace-1-layout
-  (and (equal? (system-name) "zerocool") (grid-layout '(2 2))))
+;; a 2x2 terminal grid there. Other machines use the configured root layout.
+(define workspace-1
+  (if (equal? (system-name) "zerocool")
+      (workspace "1"
+                 outputs: (list primary laptop)
+                 layout: (layout-grid shape: '(2 2)))
+      (workspace "1" outputs: (list primary laptop))))
 
 (define workspaces
-  (list (workspace "0" (list laptop))
-        (workspace "1" (list primary laptop) workspace-1-layout)
-        (workspace "2" (list primary laptop))
-        (workspace "3" (list "DP-2" primary laptop))
-        (workspace "4" (list "DP-2" laptop))
-        (workspace "5" (list laptop))))
+  (list (workspace "0" outputs: (list laptop))
+        workspace-1
+        (workspace "2" outputs: (list primary laptop))
+        (workspace "3" outputs: (list "DP-2" primary laptop))
+        (workspace "4" outputs: (list "DP-2" laptop))
+        (workspace "5" outputs: (list laptop))))
 
 ;; Keep the palette's wallpaper value so theme changes reach every output.
 (define background (config-background base))
