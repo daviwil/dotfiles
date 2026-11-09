@@ -20,6 +20,7 @@
   #:use-module (gnu packages file-systems)
   #:use-module (gnu services)
   #:use-module (gnu services containers)
+  #:use-module (gnu services linux)
   #:use-module (gnu system)
   #:use-module (gnu system uuid)
   #:use-module (gnu system file-systems)
@@ -103,6 +104,23 @@
                        common-home-services))))
 
     ;; System-specific services
+
+    ;; Compressed swap in RAM, so a memory spike slows down instead of
+    ;; stalling the whole desktop.  zstd usually packs pages about 3:1.
+    (service zram-device-service-type
+             (zram-device-configuration
+              (size "16G")
+              (compression-algorithm 'zstd)))
+
+    ;; Kill the largest runaway process within seconds when memory and
+    ;; swap both run low, instead of thrashing until the kernel's own
+    ;; OOM killer acts.  Never pick the compositor, login or audio.
+    (service earlyoom-service-type
+             (earlyoom-configuration
+              (minimum-available-memory 5)
+              (minimum-free-swap 10)
+              (avoid-regexp "^(tessera|greetd|pipewire|wireplumber)$")))
+
     (service oci-service-type
              (oci-configuration
               (containers
