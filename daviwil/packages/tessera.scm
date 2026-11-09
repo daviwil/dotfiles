@@ -9,10 +9,13 @@
   #:export (tessera tessera-executable-sha256))
 
 ;; This is the ONE release switch: the general/linux-amd64 executable SHA-256.
-;; Pin the reviewed 0.4.0 release build, check its manifest and repeat both
-;; builds and CLI/config checks. Phantom refuses the vulnerable 0.3.0 proof pin.
+;; Pinned to the Tessera 0.5.0 release build (tessera-0.5.0-linux-amd64 in the
+;; release manifest).  Its HOST-LIBRARIES.tsv lists the same sonames as 0.4.0,
+;; so the runtime inputs below are unchanged.  When pinning a new release,
+;; check its manifest and repeat both builds and CLI/config checks.  Phantom
+;; refuses the vulnerable 0.3.0 proof pin.
 (define tessera-executable-sha256
-  "79706f09e25d4de36a8c405464ceb5fbfda384b0b275a0e8e6e2d9bedbdd2192")
+  "caf0c3c888c5488de12a90c8848accf27abd14a36ae30da15f15fa868cde67eb")
 
 ;; From 0.3.0's docs/examples/guix/manifest.scm and the registry's
 ;; BUILD-MANIFEST.txt / HOST-LIBRARIES.tsv (including the SVG dlopen path).
