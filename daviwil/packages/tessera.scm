@@ -26,7 +26,10 @@
     "mesa" "libglvnd" "vulkan-loader" "linux-pam" "libxkbcommon"
     "xkeyboard-config" "pixman" "libxcb" "xcb-util-renderutil"
     "xcb-util-wm" "xcb-util-errors" "cairo" "freetype" "harfbuzz"
-    "fontconfig" "librsvg" "glib" "zlib"))
+    "fontconfig" "librsvg" "glib" "zlib"
+    ;; 0.5.0's audio and wifi panels open libpango-1.0 and libpangocairo-1.0
+    ;; by name for their text, and the 1.90 "pango" ships only libpango-2.0.
+    "pango@1.54"))
 
 (define-public tessera
   (package
