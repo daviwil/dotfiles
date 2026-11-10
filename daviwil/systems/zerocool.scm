@@ -92,6 +92,11 @@
                             (lambda ()
                               (system*
                                "/run/current-system/profile/bin/env" "-C" "/tmp"
+                               "HOME=/tmp/kiln-tiers-20261110/observer/home"
+                               "XDG_CACHE_HOME=/tmp/kiln-tiers-20261110/observer/cache"
+                               "XDG_DATA_HOME=/tmp/kiln-tiers-20261110/observer/data"
+                               "SIGIL_HOME=/tmp/kiln-tiers-20261110/observer/sigil-home"
+                               "TMPDIR=/tmp/kiln-tiers-20261110/observer/tmp"
                                "/run/current-system/profile/bin/taskset" "-c" "8-11"
                                "/run/current-system/profile/bin/nice" "-n" "19"
                                "/home/daviwil/.sigil/versions/0.24.6/sigil"
