@@ -17,6 +17,8 @@
   #:use-module (gnu home)
   #:use-module (gnu home services)
   #:use-module (gnu home services sound)
+  #:use-module (gnu home services mcron)
+  #:use-module (guix gexp)
   #:use-module (gnu packages file-systems)
   #:use-module (gnu services)
   #:use-module (gnu services containers)
@@ -80,6 +82,22 @@
      (home-environment
       (services (cons* (simple-service 'tessera-profile home-profile-service-type
                                        (list tessera))
+                       ;; Leader-owned public Kiln observer; production nightly
+                       ;; mcron activation remains a separate cutover step.
+                       (simple-service
+                        'kiln-nightly-watch home-mcron-service-type
+                        (list
+                         #~(job
+                            '(next-minute (range 0 60 10))
+                            (lambda ()
+                              (system*
+                               "/run/current-system/profile/bin/env" "-C" "/tmp"
+                               "/run/current-system/profile/bin/taskset" "-c" "8-11"
+                               "/run/current-system/profile/bin/nice" "-n" "19"
+                               "/home/daviwil/.sigil/versions/0.24.6/sigil"
+                               "/home/daviwil/Ops/workflows/kiln-nightly-watch-run.sgl"
+                               "--execute"))
+                            "kiln-nightly-watch")))
                        (service home-pipewire-service-type)
                        (service home-video-service-type)
                        ;; Removed for new due to packages that don't build
