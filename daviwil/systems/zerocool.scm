@@ -11,6 +11,7 @@
   #:use-module (daviwil home-services video)
   #:use-module (daviwil home-services finance)
   #:use-module (daviwil home-services streaming)
+  #:use-module (daviwil packages apple)
   #:use-module (daviwil packages tessera)
   #:use-module (daviwil systems tessera)
   #:use-module (gnu)
@@ -80,6 +81,7 @@
 
     (guix-home-config
      (home-environment
+      (packages (list rcodesign))
       (services (cons* (simple-service 'tessera-profile home-profile-service-type
                                        (list tessera))
                        ;; Leader-owned public Kiln observer; production nightly
