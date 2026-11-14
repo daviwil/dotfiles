@@ -24,6 +24,7 @@
   #:use-module (gnu services)
   #:use-module (gnu services containers)
   #:use-module (gnu services linux)
+  #:use-module (gnu services ssh)
   #:use-module (gnu system)
   #:use-module (gnu system uuid)
   #:use-module (gnu system file-systems)
@@ -63,6 +64,16 @@
                  (type "vfat"))
                 %base-file-systems))
 
+ ;; vtest is an unprivileged account for testing Vessel user configurations
+ ;; from an empty home before they replace Guix Home for daviwil.
+ (users (cons (user-account
+               (name "vtest")
+               (comment "Vessel user configuration test account")
+               (group "users")
+               (home-directory "/home/vtest")
+               (supplementary-groups '("audio" "video" "input")))
+              (operating-system-users base-operating-system)))
+
  (services
   (append
    ;; Replace the inherited terminals: the packaged Tessera login on VT1
@@ -71,7 +82,18 @@
      (greetd-service-type config =>
                           (greetd-configuration
                            (inherit config)
-                           (terminals tessera-terminals))))
+                           (terminals tessera-terminals)))
+     ;; vtest logs in over SSH with its own key, for Vessel user tests.
+     (openssh-service-type config =>
+                           (openssh-configuration
+                            (inherit config)
+                            (authorized-keys
+                             (cons (list "vtest"
+                                         (plain-file
+                                          "vtest.pub"
+                                          "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIAEfs9k1RtQ5w+er78qzI6QzVzWs/+GXzW2rz5SW2YQ7 vtest@zerocool vessel user test\n"))
+                                   (openssh-configuration-authorized-keys
+                                    config))))))
     (list
     ;; WireGuard VPN to 0x11.run server (hub and spoke)
     (wireguard-0x11-client-service "10.11.0.2/24")
