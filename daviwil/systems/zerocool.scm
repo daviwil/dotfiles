@@ -14,6 +14,7 @@
   #:use-module (daviwil packages apple)
   #:use-module (daviwil packages tessera)
   #:use-module (daviwil packages oriel)
+  #:use-module (daviwil packages onepassword)
   #:use-module (daviwil systems tessera)
   #:use-module (gnu)
   #:use-module (gnu home)
@@ -104,7 +105,7 @@
 
     (guix-home-config
      (home-environment
-      (packages (list rcodesign))
+      (packages (list rcodesign onepassword-cli))
       (services (cons* (simple-service 'tessera-profile home-profile-service-type
                                        (list tessera))
                        (simple-service 'oriel-profile home-profile-service-type
