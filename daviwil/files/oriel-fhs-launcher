@@ -27,6 +27,10 @@ if [ -n "${XDG_RUNTIME_DIR:-}" ]; then
     exposures+=("--share=$XDG_RUNTIME_DIR")
 fi
 [ ! -d /dev/dri ] || exposures+=(--expose=/dev/dri)
+# Oriel finds the compositor's render node through /sys/dev/char, and a
+# container that shares the network (-N) gets no /sys of its own. Without
+# it, rendering silently falls back to software.
+[ ! -d /sys/dev/char ] || exposures+=(--expose=/sys)
 
 # Preserve session integration, not ambient loader or development overrides.
 session='^(LANG|LANGUAGE|LC_[A-Z_]+|WAYLAND_DISPLAY|XDG_RUNTIME_DIR|DBUS_SESSION_BUS_ADDRESS|XDG_CURRENT_DESKTOP|XDG_SESSION_DESKTOP|XDG_SESSION_TYPE|XDG_SESSION_ID|DESKTOP_SESSION|XDG_CONFIG_HOME|XDG_CONFIG_DIRS|XDG_DATA_HOME|XDG_DATA_DIRS|XDG_CACHE_HOME|XDG_STATE_HOME|BROWSER|PULSE_SERVER|PULSE_COOKIE|PIPEWIRE_REMOTE|GTK_USE_PORTAL|ORIEL_PORTABLE_DOWNLOAD_DIRECTORY)$'
