@@ -50,6 +50,7 @@
     (inputs (list (list "runtime" runtime-profile)
                   (list "bash" (specification->package "bash"))
                   (list "coreutils" (specification->package "coreutils"))))
+    (native-inputs (list (list "unzip" (specification->package "unzip"))))
     (arguments
      (list
       #:modules '((guix build utils))
@@ -64,12 +65,23 @@
             (mkdir-p (dirname program))
             (mkdir-p (string-append out "/share/oriel"))
             (mkdir-p (string-append out "/share/applications"))
+            (mkdir-p (string-append out "/share/icons/hicolor/scalable/apps"))
+            ;; The appended ZIP's ELF prefix produces an unzip warning, status 1.
+            (let* ((icon (string-append out "/share/icons/hicolor/scalable/apps/oriel.svg"))
+                   (unzip (string-append (assoc-ref %build-inputs "unzip") "/bin/unzip"))
+                   (status
+                    (with-output-to-file icon
+                      (lambda ()
+                        (system* unzip "-p" #$source "tree/assets/oriel-mark.svg")))))
+              (unless (and (memv (status:exit-val status) '(0 1))
+                           (> (stat:size (stat icon)) 0))
+                (error "Cannot extract the released Oriel icon")))
             (call-with-output-file (string-append out "/share/applications/oriel.desktop")
               (lambda (port)
                 (display (string-append
-                          "[Desktop Entry]\nType=Application\nName=Oriel\n"
+                          "[Desktop Entry]\nType=Application\nName=Oriel\nGenericName=Web Browser\n"
                           "Comment=Keyboard-driven Wayland web browser\n"
-                          "Exec=" bin "/oriel %u\nIcon=web-browser\nTerminal=false\n"
+                          "Exec=" bin "/oriel %u\nIcon=oriel\nTerminal=false\nStartupWMClass=oriel-shell\n"
                           "Categories=Network;WebBrowser;\n"
                           "MimeType=x-scheme-handler/http;x-scheme-handler/https;text/html;\n")
                          port)))
@@ -93,9 +105,9 @@
     (synopsis "Keyboard-driven Wayland web browser")
     (description
      "Oriel's released portable executable with a pinned Guix runtime profile.
-The launcher uses Guix's FHS container support, a private session bus, and
-application-specific configuration, data, cache and state directories.  Guix
-must be available on PATH.  The portable runtime is extracted into the user's
-cache.  This package does not register a default browser or run the per-user
-installer.")
+The launcher uses Guix's FHS library layout with the user's full home directory
+and ordinary session runtime directory, session bus, portals and audio sockets.
+WebKit retains its own web-process sandbox.  Guix must be available on PATH.
+The portable runtime is extracted into the user's cache.  This package does not
+register a default browser or run the per-user installer.")
     (license license:gpl3+)))

@@ -1,117 +1,38 @@
 #!@BASH@
-# Run the unmodified release in its pinned FHS dependency profile.
+# The container supplies the FHS library layout, using the ordinary session.
 set -euo pipefail
 export PATH="@COREUTILS@:$PATH"
 program='@PROGRAM@'
 fail() { printf 'Oriel: %s\n' "$*" >&2; exit 126; }
 command -v guix >/dev/null || fail 'Guix must be available on PATH.'
-[ "$(id -u)" != 0 ] || fail 'Run Oriel as an ordinary user.'
-umask 077
 
-# Guix share syntax cannot represent '='. Refuse ambiguous path components
-# before creating anything, and never traverse an existing symlink.
-check_path() {
+# A share specification uses '=' as its separator. Keep paths unambiguous;
+# filesystem permissions and browser profile handling belong to the browser.
+check_share() {
     case "$1" in
         /*) ;;
-        *) fail "Expected an absolute path: $1" ;;
+        *) fail "Expected an absolute directory: $1" ;;
     esac
     case "$1" in
-        /|*=*|*//*|*/./*|*/../*|*/.|*/..|*/|*$'\n'*|*$'\r'*)
-            fail "Expected a canonical path without controls or '=': $1" ;;
+        /|*=*|*//*|*/./*|*/../*|*/.|*/..|*/|*[[:cntrl:]]*)
+            fail "Expected a canonical directory without controls or '=': $1" ;;
     esac
-    local ancestor=$1 owner mode
-    while :; do
-        [ ! -L "$ancestor" ] || fail "Symlink in application path: $ancestor"
-        if [ -e "$ancestor" ]; then
-            [ -d "$ancestor" ] || fail "Not a directory: $ancestor"
-            owner=$(stat -c %u -- "$ancestor")
-            mode=$(stat -c %a -- "$ancestor")
-            { [ "$owner" = 0 ] || [ "$owner" = "$(id -u)" ]; } || fail "Foreign directory owner: $ancestor"
-            (( (8#$mode & 0022) == 0 || (8#$mode & 01000) != 0 )) || fail "Writable directory ancestor: $ancestor"
-        fi
-        [ "$ancestor" != / ] || break
-        ancestor=${ancestor%/*}
-        [ -n "$ancestor" ] || ancestor=/
-    done
-}
-directory() {
-    check_path "$1"
-    mkdir -p -m 700 -- "$1"
-    [ "$(stat -c %u -- "$1")" = "$(id -u)" ] || fail "Application directory must belong to you: $1"
-    local mode
-    mode=$(stat -c %a -- "$1")
-    (( (8#$mode & 0022) == 0 )) || fail "Application directory is writable by others: $1"
+    [ -d "$1" ] || fail "Directory does not exist: $1"
 }
 home=${HOME:?HOME must be set}
-check_path "$home"
-config_base=${XDG_CONFIG_HOME:-$home/.config}
-data_base=${XDG_DATA_HOME:-$home/.local/share}
-cache_base=${XDG_CACHE_HOME:-$home/.cache}
-state_base=${XDG_STATE_HOME:-$home/.local/state}
-config=$config_base/oriel
-data=$data_base/oriel
-cache=$cache_base/oriel
-runtime_cache=$cache_base/sigil/runtime/oriel
-state=$state_base/oriel
-downloads=${ORIEL_PORTABLE_DOWNLOAD_DIRECTORY:-$home/Downloads}
-for leaf in "$config" "$data" "$cache" "$runtime_cache" "$state" "$downloads"; do directory "$leaf"; done
-# Cache/profile walkers require private application leaves.
-for leaf in "$config" "$data" "$cache" "$runtime_cache" "$state"; do
-    [ "$(stat -c %a -- "$leaf")" = 700 ] || fail "Application directory must have mode 0700: $leaf"
-done
-
-runtime=$(mktemp -d "$state/.fhs-runtime.XXXXXX")
-runtime_created=$runtime
-runtime_identity=$(stat -c '%d:%i' -- "$runtime")
-state_identity=$(stat -c '%d:%i' -- "$state")
-readonly runtime_created runtime_identity state_identity
-cleanup() {
-    if [ "$runtime" = "$runtime_created" ] && [ "${runtime%/*}" = "$state" ] &&
-       [ ! -L "$state" ] && [ ! -L "$runtime" ] && [ -d "$runtime" ] &&
-       [ "$(stat -c '%d:%i' -- "$state")" = "$state_identity" ] &&
-       [ "$(stat -c '%d:%i' -- "$runtime")" = "$runtime_identity" ]; then
-        rm -rf -- "$runtime"
-    else
-        printf 'Oriel: session cleanup refused after directory identity changed.\n' >&2
-    fi
-}
-trap cleanup EXIT
-display=${WAYLAND_DISPLAY:-}
+check_share "$home"
 exposures=()
-pulse_server=unix:$runtime/no-pulse
-if [ -n "$display" ]; then
-    case "$display" in *[!a-zA-Z0-9_.-]*|.|..) fail 'WAYLAND_DISPLAY must be a socket basename.' ;; esac
-    original_runtime=${XDG_RUNTIME_DIR:?XDG_RUNTIME_DIR must be set for Wayland}
-    check_path "$original_runtime"
-    [ "$(stat -c %u -- "$original_runtime")" = "$(id -u)" ] &&
-        [ "$(stat -c %a -- "$original_runtime")" = 700 ] || fail 'Unsafe Wayland runtime directory.'
-    [ -S "$original_runtime/$display" ] && [ ! -L "$original_runtime/$display" ] || fail 'Wayland socket is unavailable.'
-    exposures+=("--expose=$original_runtime/$display=$runtime/$display")
-    pulse_socket=${PULSE_SERVER:-unix:$original_runtime/pulse/native}
-    case "$pulse_socket" in
-        unix:"$original_runtime"/*) pulse_socket=${pulse_socket#unix:} ;;
-        *) fail 'Pulse audio must use a Unix socket inside XDG_RUNTIME_DIR.' ;;
-    esac
-    if [ -e "$pulse_socket" ] || [ -L "$pulse_socket" ]; then
-        check_path "${pulse_socket%/*}"
-        [ ! -L "$pulse_socket" ] && [ -S "$pulse_socket" ] &&
-            [ "$(stat -c %u -- "$pulse_socket")" = "$(id -u)" ] || fail 'Unsafe Pulse audio socket.'
-        mkdir -m 700 "$runtime/pulse"
-        exposures+=("--expose=$pulse_socket=$runtime/pulse/native")
-        pulse_server=unix:$runtime/pulse/native
-    fi
-    [ ! -d /dev/dri ] || exposures+=(--expose=/dev/dri)
+if [ -n "${XDG_RUNTIME_DIR:-}" ]; then
+    check_share "$XDG_RUNTIME_DIR"
+    exposures+=("--share=$XDG_RUNTIME_DIR")
 fi
-# Do not inherit a session or system bus. dbus-run-session creates an owned bus.
-unset DBUS_SESSION_BUS_ADDRESS DBUS_SYSTEM_BUS_ADDRESS
-guix shell -C -F -N --no-cwd -m "${program%/libexec/oriel-portable}/share/oriel/runtime.scm" \
-    --expose="${program%/libexec/oriel-portable}" \
-    --share="$config" --share="$data" --share="$cache" --share="$state" --share="$downloads" \
-    --share="$runtime_cache" \
-    "${exposures[@]}" --preserve='^(LANG|LC_ALL)$' -- \
-    env HOME="$home" XDG_CONFIG_HOME="$config_base" XDG_DATA_HOME="$data_base" \
-    XDG_CACHE_HOME="$cache_base" XDG_STATE_HOME="$state_base" \
-    ORIEL_DESKTOP_HOME="$home" ORIEL_DESKTOP_CONFIG_HOME="$config_base" \
-    ORIEL_PORTABLE_DOWNLOAD_DIRECTORY="$downloads" \
-    XDG_RUNTIME_DIR="$runtime" WAYLAND_DISPLAY="$display" PULSE_SERVER="$pulse_server" \
-    dbus-run-session -- "$program" "$@"
+[ ! -d /dev/dri ] || exposures+=(--expose=/dev/dri)
+
+# Preserve session integration, not ambient loader or development overrides.
+session='^(LANG|LANGUAGE|LC_[A-Z_]+|WAYLAND_DISPLAY|XDG_RUNTIME_DIR|DBUS_SESSION_BUS_ADDRESS|XDG_CURRENT_DESKTOP|XDG_SESSION_DESKTOP|XDG_SESSION_TYPE|XDG_SESSION_ID|DESKTOP_SESSION|XDG_CONFIG_HOME|XDG_CONFIG_DIRS|XDG_DATA_HOME|XDG_DATA_DIRS|XDG_CACHE_HOME|XDG_STATE_HOME|BROWSER|PULSE_SERVER|PULSE_COOKIE|PIPEWIRE_REMOTE|GTK_USE_PORTAL|ORIEL_PORTABLE_DOWNLOAD_DIRECTORY)$'
+exec guix shell -C -F -N --no-cwd -m "${program%/libexec/oriel-portable}/share/oriel/runtime.scm" \
+    --expose="${program%/libexec/oriel-portable}" --share="$home" \
+    "${exposures[@]}" --preserve="$session" -- \
+    env HOME="$home" ORIEL_DESKTOP_HOME="$home" \
+    ORIEL_DESKTOP_CONFIG_HOME="${XDG_CONFIG_HOME:-$home/.config}" \
+    "$program" "$@"
