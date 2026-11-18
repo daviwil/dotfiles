@@ -13,6 +13,7 @@
   #:use-module (daviwil home-services streaming)
   #:use-module (daviwil packages apple)
   #:use-module (daviwil packages tessera)
+  #:use-module (daviwil packages oriel)
   #:use-module (daviwil systems tessera)
   #:use-module (gnu)
   #:use-module (gnu home)
@@ -106,6 +107,8 @@
       (packages (list rcodesign))
       (services (cons* (simple-service 'tessera-profile home-profile-service-type
                                        (list tessera))
+                       (simple-service 'oriel-profile home-profile-service-type
+                                       (list oriel))
                        ;; Leader-owned public Kiln observer; production nightly
                        ;; mcron activation remains a separate cutover step.
                        (simple-service
