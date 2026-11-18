@@ -10,10 +10,10 @@
   #:export (oriel oriel-executable-sha256))
 
 ;; The single release switch. The executable reports its release version.
-;; Oriel 0.1.1 still requires a writable runtime cache and an FHS environment;
+;; Oriel 0.1.2 still requires a writable runtime cache and an FHS environment;
 ;; keep the released executable intact until read-only unpacked mode exists.
 (define oriel-executable-sha256
-  "a5d9cd2293c64b9d38f49e5fc6a8d547b015fdf0d028e5e24525a5cd8b601aee")
+  "504cb0742d87466551a0be3229bbdd69c5a66d29bbeb6cadb1762e87b2afb087")
 
 ;; From the released artifact's share/sigil/install-policy.sgl Guix command.
 ;; Mesa supplies EGL: adding libglvnd separately can override that provider.
@@ -72,7 +72,8 @@
                    (status
                     (with-output-to-file icon
                       (lambda ()
-                        (system* unzip "-p" #$source "tree/assets/oriel-mark.svg")))))
+                        ;; The app icon the release's own Linux installer uses.
+                        (system* unzip "-p" #$source "tree/assets/icon/oriel-app-icon.svg")))))
               (unless (and (memv (status:exit-val status) '(0 1))
                            (> (stat:size (stat icon)) 0))
                 (error "Cannot extract the released Oriel icon")))
