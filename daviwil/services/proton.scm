@@ -16,8 +16,8 @@
           (port 51821)              ; wg0 already listens on 51820
           (address "10.2.0.2/32")
           (private-key "/var/lib/wireguard/proton-key")
-          (server-public-key "lhESmyI5iT1MdL/H4toiuDR2oovh/bDxvGvH1O2VYmQ=")
-          (endpoint "149.88.102.46:51820"))
+          (server-public-key "IjZE45k3e9mRShauCDk5dvQ7TwXQ1cbYIsNY1M2p+A4=")
+          (endpoint "79.127.141.54:51820"))
   (service wireguard-service-type
            (wireguard-configuration
             (interface interface)
