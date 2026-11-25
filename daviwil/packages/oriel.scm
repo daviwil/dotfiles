@@ -10,10 +10,11 @@
   #:export (oriel oriel-executable-sha256))
 
 ;; The single release switch. The executable reports its release version.
-;; Oriel 0.1.2 still requires a writable runtime cache and an FHS environment;
-;; keep the released executable intact until read-only unpacked mode exists.
+;; Oriel 0.2.0 (oriel-0.2.0-linux-x86_64) still requires a writable runtime
+;; cache and an FHS environment; keep the released executable intact until
+;; read-only unpacked mode exists.
 (define oriel-executable-sha256
-  "504cb0742d87466551a0be3229bbdd69c5a66d29bbeb6cadb1762e87b2afb087")
+  "430fea616cdfdcd8f4dacf3ca260d3262bdec6660e90037447d74ec36e973cac")
 
 ;; From the released artifact's share/sigil/install-policy.sgl Guix command.
 ;; Mesa supplies EGL: adding libglvnd separately can override that provider.
