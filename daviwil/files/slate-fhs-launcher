@@ -1,5 +1,7 @@
 #!@BASH@
 # Guix provides Slate's FHS libraries. The shell and its tools come from the host.
+# Use a host terminal for sudo and other setuid programs. The user namespace
+# prevents them from elevating privileges.
 set -euo pipefail
 program='@PROGRAM@'
 data=${program%/libexec/slate-portable}/share/slate
@@ -26,6 +28,7 @@ check_path "$home"
 [ -d "$home" ] || fail "Home directory does not exist: $home"
 mounts=(--share="$home" --expose=/gnu/store)
 [ ! -d /run/current-system ] || mounts+=(--expose=/run/current-system)
+[ ! -d /var/guix/daemon-socket ] || mounts+=(--expose=/var/guix/daemon-socket)
 [ ! -d /dev/dri ] || mounts+=(--expose=/dev/dri)
 [ ! -d /sys/dev/char ] || mounts+=(--expose=/sys)
 
@@ -94,8 +97,22 @@ else
     esac
 fi
 
+# The FHS profile supplies its own /etc/ssl. Resolve the host's links into
+# the shared store so certificate overrides still refer to the host bundle.
+for variable in SSL_CERT_DIR SSL_CERT_FILE GIT_SSL_CAINFO CURL_CA_BUNDLE; do
+    case "${!variable:-}" in
+        /etc/ssl/*)
+            if target=$(@COREUTILS@/readlink -f -- "${!variable}"); then
+                case "$target" in
+                    /gnu/store/*) export "$variable=$target" ;;
+                esac
+            fi
+            ;;
+    esac
+done
+
 export XDG_RUNTIME_DIR="$runtime"
-session='^(LANG|LANGUAGE|LC_[A-Z_]+|SHELL|SSH_AUTH_SOCK|TMUX_TMPDIR|TERM|COLORTERM|WAYLAND_DISPLAY|XDG_RUNTIME_DIR|DBUS_SESSION_BUS_ADDRESS|XDG_CURRENT_DESKTOP|XDG_SESSION_DESKTOP|XDG_SESSION_TYPE|XDG_SESSION_ID|DESKTOP_SESSION|XDG_CONFIG_HOME|XDG_CONFIG_DIRS|XDG_DATA_HOME|XDG_DATA_DIRS|XDG_CACHE_HOME|BROWSER|PULSE_SERVER|PULSE_COOKIE|PIPEWIRE_REMOTE|GTK_USE_PORTAL|SLATE_DESKTOP_SELFTEST)$'
+session='^(LANG|LANGUAGE|LC_[A-Z_]+|SHELL|SSH_AUTH_SOCK|TMUX_TMPDIR|TERM|COLORTERM|WAYLAND_DISPLAY|XDG_RUNTIME_DIR|DBUS_SESSION_BUS_ADDRESS|XDG_CURRENT_DESKTOP|XDG_SESSION_DESKTOP|XDG_SESSION_TYPE|XDG_SESSION_ID|DESKTOP_SESSION|XDG_CONFIG_HOME|XDG_CONFIG_DIRS|XDG_DATA_HOME|XDG_DATA_DIRS|XDG_CACHE_HOME|BROWSER|PULSE_SERVER|PULSE_COOKIE|PIPEWIRE_REMOTE|GTK_USE_PORTAL|SSL_CERT_DIR|SSL_CERT_FILE|GIT_SSL_CAINFO|CURL_CA_BUNDLE|SLATE_DESKTOP_SELFTEST)$'
 exec guix shell -C -F -N --no-cwd -m "$data/runtime.scm" \
     "${mounts[@]}" --expose="$data/font-runtime=/usr/local/share/slate" \
     --preserve="$session" -- /usr/bin/env HOME="$home" PATH="$host_path:/usr/bin:/usr/sbin" \
