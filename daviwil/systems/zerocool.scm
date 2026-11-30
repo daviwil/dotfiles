@@ -15,6 +15,7 @@
   #:use-module (daviwil packages tessera)
   #:use-module (daviwil packages oriel)
   #:use-module (daviwil packages shale)
+  #:use-module (daviwil packages slate)
   #:use-module (daviwil packages onepassword)
   #:use-module (daviwil systems tessera)
   #:use-module (gnu)
@@ -113,6 +114,8 @@
                                        (list oriel))
                        (simple-service 'shale-profile home-profile-service-type
                                        (list shale))
+                       (simple-service 'slate-profile home-profile-service-type
+                                       (list slate))
                        ;; Leader-owned public Kiln observer; production nightly
                        ;; mcron activation remains a separate cutover step.
                        (simple-service

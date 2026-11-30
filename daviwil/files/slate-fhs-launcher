@@ -1,0 +1,103 @@
+#!@BASH@
+# Guix provides Slate's FHS libraries. The shell and its tools come from the host.
+set -euo pipefail
+program='@PROGRAM@'
+data=${program%/libexec/slate-portable}/share/slate
+home=${HOME:?HOME must be set}
+host_path=${PATH:+$PATH:}$home/.guix-home/profile/bin:$home/.guix-profile/bin:/run/current-system/profile/bin
+uid=$(@COREUTILS@/id -u)
+
+fail() { printf 'Slate: %s\n' "$*" >&2; exit 126; }
+command -v guix >/dev/null || fail 'Guix must be available on PATH.'
+
+# Guix interprets '=' as a mount separator.
+check_path() {
+    case "$1" in
+        /*) ;;
+        *) fail "Expected an absolute path: $1" ;;
+    esac
+    case "$1" in
+        /|*=*|*//*|*/./*|*/../*|*/.|*/..|*/|*[[:cntrl:]]*)
+            fail "Expected a canonical path without controls or '=': $1" ;;
+    esac
+}
+
+check_path "$home"
+[ -d "$home" ] || fail "Home directory does not exist: $home"
+mounts=(--share="$home" --expose=/gnu/store)
+[ ! -d /run/current-system ] || mounts+=(--expose=/run/current-system)
+[ ! -d /dev/dri ] || mounts+=(--expose=/dev/dri)
+[ ! -d /sys/dev/char ] || mounts+=(--expose=/sys)
+
+# A Guix Home profile points into the store. A standalone Guix profile can
+# also point through a generation symlink in /var/guix/profiles.
+for profile in "$home/.guix-home/profile" "$home/.guix-profile"; do
+    if [ -L "$profile" ] && [ -d "$profile" ]; then
+        target=$(@COREUTILS@/readlink -- "$profile")
+        case "$target" in
+            /var/guix/profiles/*)
+                check_path "$target"
+                mounts+=(--expose="$target")
+                ;;
+        esac
+    fi
+done
+
+runtime=${XDG_RUNTIME_DIR:-/run/user/$uid}
+check_path "$runtime"
+[ -d "$runtime" ] || fail "Session runtime directory does not exist: $runtime"
+mounts+=(--share="$runtime")
+
+# Honor redirected XDG directories as well as the defaults under HOME.
+for variable in XDG_CACHE_HOME XDG_CONFIG_HOME XDG_DATA_HOME; do
+    directory=${!variable:-}
+    case "$directory" in
+        ''|"$home"|"$home"/*|"$runtime"|"$runtime"/*) ;;
+        *)
+            check_path "$directory"
+            @COREUTILS@/mkdir -p -- "$directory"
+            mounts+=(--share="$directory")
+            ;;
+    esac
+done
+
+# Wayland, D-Bus, the SSH agent, and tmux are usually in the session runtime
+# directory. Expose the specific SSH or tmux socket location when outside it.
+if [ -n "${SSH_AUTH_SOCK:-}" ] && [ -S "$SSH_AUTH_SOCK" ]; then
+    case "$SSH_AUTH_SOCK" in
+        "$runtime"/*|"$home"/*) ;;
+        *) check_path "$SSH_AUTH_SOCK"; mounts+=(--expose="$SSH_AUTH_SOCK") ;;
+    esac
+fi
+tmux_dir=${TMUX_TMPDIR:-/tmp}/tmux-$uid
+if [ -d "$tmux_dir" ]; then
+    case "$tmux_dir" in
+        "$runtime"/*|"$home"/*) ;;
+        *) check_path "$tmux_dir"; mounts+=(--share="$tmux_dir") ;;
+    esac
+fi
+
+# Slate's terminal owner listens on a Unix socket under its state directory.
+# Keep the ordinary path when it fits. Alias long XDG paths within the outer
+# container so Slate, its children and future launches use the same files.
+state=${XDG_STATE_HOME:-$home/.local/state}
+check_path "$state"
+long_state_path() { local LC_ALL=C; [ "${#state}" -gt 70 ]; }
+if long_state_path; then
+    @COREUTILS@/mkdir -p -- "$state/slate"
+    mounts+=(--share="$state/slate=/run/slate-state/slate")
+    state=/run/slate-state
+else
+    case "$state" in
+        "$home"|"$home"/*|"$runtime"|"$runtime"/*) ;;
+        *) @COREUTILS@/mkdir -p -- "$state"; mounts+=(--share="$state") ;;
+    esac
+fi
+
+export XDG_RUNTIME_DIR="$runtime"
+session='^(LANG|LANGUAGE|LC_[A-Z_]+|SHELL|SSH_AUTH_SOCK|TMUX_TMPDIR|TERM|COLORTERM|WAYLAND_DISPLAY|XDG_RUNTIME_DIR|DBUS_SESSION_BUS_ADDRESS|XDG_CURRENT_DESKTOP|XDG_SESSION_DESKTOP|XDG_SESSION_TYPE|XDG_SESSION_ID|DESKTOP_SESSION|XDG_CONFIG_HOME|XDG_CONFIG_DIRS|XDG_DATA_HOME|XDG_DATA_DIRS|XDG_CACHE_HOME|BROWSER|PULSE_SERVER|PULSE_COOKIE|PIPEWIRE_REMOTE|GTK_USE_PORTAL|SLATE_DESKTOP_SELFTEST)$'
+exec guix shell -C -F -N --no-cwd -m "$data/runtime.scm" \
+    "${mounts[@]}" --expose="$data/font-runtime=/usr/local/share/slate" \
+    --preserve="$session" -- /usr/bin/env HOME="$home" PATH="$host_path:/usr/bin:/usr/sbin" \
+    XDG_STATE_HOME="$state" FONTCONFIG_FILE=/usr/local/share/slate/fonts.conf \
+    FONTCONFIG_PATH=/usr/local/share/slate "$program" "$@"
