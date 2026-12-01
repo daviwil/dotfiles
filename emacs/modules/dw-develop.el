@@ -35,16 +35,18 @@
   :hook ((js-mode
           typescript-mode) . eglot-ensure))
 
+;; Load sigil-emacs from its own checkout. While a branch is being tried out
+;; in the task worktree, load that instead; once the worktree is removed this
+;; falls back to the main checkout on its own.
+(defvar dw/sigil-emacs-dir
+  (seq-find #'file-directory-p
+            '("/home/daviwil/Projects/Code/sigil/task-sigil-emacs-import-suggestions"
+              "/home/daviwil/Projects/Code/sigil/sigil-emacs")))
+
 (use-package sigil
   :ensure nil
   :demand t
-  :load-path "/home/daviwil/Projects/Code/sigil/sigil/editor/emacs"
-  :custom
-  ;; sigil-program (defcustom in sigil.el) = the binary M-x run-sigil spawns.
-  ;; Point it at the Phase-4.1 dev build (0.17.9-dev+33a1a7ca) so same-module
-  ;; live redefinition works. Revert to the default "sigil" after a 0.17.10+
-  ;; release ships Phase 4.1.
-  (sigil-program "/home/daviwil/Projects/Code/sigil/sigil/build/dev/bin/sigil"))
+  :load-path dw/sigil-emacs-dir)
 
 (use-package js-mode
   :ensure nil
