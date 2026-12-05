@@ -44,7 +44,8 @@
     (build-system trivial-build-system)
     (supported-systems '("x86_64-linux"))
     (inputs (list (list "bash" (specification->package "bash"))
-                  (list "coreutils" (specification->package "coreutils"))))
+                  (list "coreutils" (specification->package "coreutils"))
+                  (list "findutils" (specification->package "findutils"))))
     (native-inputs (list (list "unzip" (specification->package "unzip"))))
     (arguments
      (list
@@ -131,6 +132,9 @@
                           "<!DOCTYPE fontconfig SYSTEM \"urn:fontconfig:fonts.dtd\">\n"
                           "<fontconfig>\n"
                           "  <dir>/usr/local/share/slate/fonts</dir>\n"
+                          ;; The launcher projects the user's Guix profile
+                          ;; fonts here; WebKit's sandbox cannot see the store.
+                          "  <dir>/usr/local/share/slate-guix-fonts</dir>\n"
                           "  <dir prefix=\"xdg\">fonts</dir>\n"
                           "  <cachedir prefix=\"xdg\">fontconfig</cachedir>\n"
                           "  <include>/usr/local/share/slate/conf.d</include>\n"
@@ -148,6 +152,7 @@
             (substitute* launcher
               (("@BASH@") (string-append (assoc-ref %build-inputs "bash") "/bin/bash"))
               (("@COREUTILS@") (string-append (assoc-ref %build-inputs "coreutils") "/bin"))
+              (("@FIND@") (string-append (assoc-ref %build-inputs "findutils") "/bin/find"))
               (("@PROGRAM@") program))
             (chmod launcher #o555)))))
     (home-page "https://useslate.org")

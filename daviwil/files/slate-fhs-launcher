@@ -46,6 +46,38 @@ for profile in "$home/.guix-home/profile" "$home/.guix-profile"; do
     fi
 done
 
+# WebKit's web-process sandbox binds /usr/local/share but not /gnu/store, so
+# fonts that Guix profiles link from the store are invisible to web content.
+# Project the share/fonts tree of each package that provides a profile font,
+# read-only, under the root that Slate's fonts.conf scans. The target is
+# named by the store item, so it stays put while the profile does.
+# find -L: a profile links a directory only one package provides as a
+# symlink, and the fonts may sit below it.
+font_root=/usr/local/share/slate-guix-fonts
+declare -A font_packages=()
+font_trees=()
+for profile in "$home/.guix-home/profile" "$home/.guix-profile" /run/current-system/profile; do
+    [ ! -d "$profile/share/fonts" ] || font_trees+=("$profile/share/fonts")
+done
+if [ "${#font_trees[@]}" -gt 0 ]; then
+    while IFS= read -r -d '' face; do
+        store_entry=${face#/gnu/store/}
+        package=${store_entry%%/*}
+        case "$face" in
+            "/gnu/store/$package/share/fonts/"*) ;;
+            *) continue ;;
+        esac
+        case "$package" in
+            ''|*=*|*[!A-Za-z0-9+._-]*) continue ;;
+        esac
+        [ -z "${font_packages[$package]+seen}" ] || continue
+        font_packages[$package]=1
+        mounts+=(--expose="/gnu/store/$package/share/fonts=$font_root/$package")
+    done < <(@FIND@ -L "${font_trees[@]}" -type f \( -iname '*.ttf' -o -iname '*.ttc' \
+                 -o -iname '*.otf' -o -iname '*.otc' \) \
+                 -exec @COREUTILS@/realpath -z -e -- {} + 2>/dev/null || true)
+fi
+
 runtime=${XDG_RUNTIME_DIR:-/run/user/$uid}
 check_path "$runtime"
 [ -d "$runtime" ] || fail "Session runtime directory does not exist: $runtime"
