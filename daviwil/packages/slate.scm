@@ -9,9 +9,9 @@
   #:use-module ((guix licenses) #:prefix license:)
   #:export (slate slate-executable-sha256))
 
-;; Slate 2026.0 for x86-64 Wayland. The executable reports its release version.
+;; Slate 2026.1 for x86-64 Wayland. The executable reports its release version.
 (define slate-executable-sha256
-  "909d78ffa0590b2917f6e2f5bf8504d70f7550dede42a1929ccd628c0a5d489f")
+  "af7766885d90ca25c3191bced128c54cee5dd7f9642d4bccaf86fea579c2f803")
 
 ;; The Guix providers for the released tree/share/slate/preflight-policy.sgl,
 ;; including Mesa for EGL, the WebKit sandbox tools, and fallback fonts.
@@ -38,7 +38,7 @@
      (origin
        (method url-fetch)
        ;; Switch to the registry CAS URL once Slate is published there.
-       (uri "https://useslate.org/download/2026.0/slate-2026.0-linux-amd64")
+       (uri "https://useslate.org/download/2026.1/slate-2026.1-linux-amd64")
        (file-name "slate-portable")
        (sha256 (base16-string->bytevector slate-executable-sha256))))
     (build-system trivial-build-system)
