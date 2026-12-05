@@ -9,10 +9,10 @@
 
 ;; The single release switch: the released linux-amd64 executable, a static
 ;; ELF with no dynamic dependencies, served from the registry by its hash.
-(define shale-version "0.3.0")
+(define shale-version "0.4.0")
 
 (define shale-executable-sha256
-  "195d9826183633e0b040005ad40bc8c1f482af7b1d552452da519df79b420606")
+  "e35c30ca01d5f5d2c106a7725a95eeadbee20de6e79237cafb7a7efa24942958")
 
 (define-public shale
   (package
