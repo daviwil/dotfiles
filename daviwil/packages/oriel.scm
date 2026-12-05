@@ -21,11 +21,11 @@
 (define runtime-specifications
   '("gcc-toolchain" "glib" "glib-networking" "libsoup" "gstreamer"
     "gst-plugins-base" "gst-plugins-good" "gst-plugins-bad" "gst-libav"
-    "mesa" "libdrm" "libepoxy" "expat" "fontconfig" "freetype"
+    "mesa" "libdrm" "libepoxy" "expat" "fontconfig" "freetype-with-brotli"
     "libgcrypt" "libgpg-error" "harfbuzz" "lcms" "libpng" "libseccomp"
     "sqlite" "libtasn1" "wayland" "libwebp" "woff2" "libxkbcommon"
     "zlib" "xz" "bubblewrap" "xdg-dbus-proxy" "font-dejavu" "nss-certs"
-    "dbus" "coreutils"))
+    "dbus" "coreutils" "util-linux"))
 
 (define runtime-profile
   (profile
