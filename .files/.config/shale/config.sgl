@@ -1,0 +1,59 @@
+;; Shale configuration for zerocool.
+;; M-m, or Tab on an empty prompt, opens the command menu.
+
+(config
+  (listing icons: #t)
+
+  (menus
+    ;; Guix system and home
+    (menu "s" title: "System"
+      (entry "u" label: "Update system (sudo)" run: "update-system")
+      (entry "h" label: "Update home" run: "update-home")
+      (entry "c" label: "Update channels" run: "update-channels")
+      (entry "d" label: "Describe channels" run: "guix describe")
+      (menu "g" title: "Generations"
+        (entry "h" label: "Home generations" run: "guix home list-generations")
+        (entry "s" label: "System generations" run: "guix system list-generations"))
+      (entry "s" label: "Shepherd services" run: "herd status")
+      (entry "f" label: "Free disk and memory" run: "df -h / ; free -g"))
+
+    ;; Git
+    (menu "g" title: "Git"
+      (entry "s" label: "Status" run: "git status --short --branch")
+      (entry "d" label: "Diff summary" run: "git diff --stat")
+      (entry "D" label: "Staged diff summary" run: "git diff --cached --stat")
+      (entry "l" label: "Recent log" run: "git log --oneline --graph -20")
+      (entry "f" label: "Fetch and prune" run: "git fetch --all --prune")
+      (entry "p" label: "Pull (fast-forward only)" run: "git pull --ff-only")
+      (entry "c" label: "Commit staged" run: "git commit -m {message}"
+        (ask 'message label: "Message"))
+      (entry "b" label: "New branch" run: "git switch -c {branch}"
+        (ask 'branch label: "Branch"))
+      (entry "o" label: "Switch branch" run: "git switch {branch}"
+        (ask 'branch label: "Branch"))
+      (menu "w" title: "Worktrees"
+        (entry "l" label: "List worktrees" run: "git worktree list")
+        (entry "a" label: "Add sibling worktree" run: "wt {repo} {name} {base}"
+          (ask 'repo label: "Repository" default: "." history: 'directories
+            complete: 'directory)
+          (ask 'name label: "Worktree and branch")
+          (ask 'base label: "Base branch" default: "master"))
+        (entry "p" label: "Prune stale worktrees" run: "git worktree prune -v")))
+
+    ;; The project in the current directory
+    (menu "." title: "Project"
+      (entry "b" label: "sigil build" run: "sigil build")
+      (entry "t" label: "sigil test" run: "sigil test")
+      (entry "i" label: "sigil deps install" run: "sigil deps install")
+      (entry "v" label: "Serve this directory" run: "serve --listing &")
+      (menu "e" title: "Environment"
+        (entry "s" label: "Status" run: "shale env status")
+        (entry "a" label: "Allow" run: "shale env allow")
+        (entry "r" label: "Reload" run: "shale env reload")
+        (entry "d" label: "Deny" run: "shale env deny")))
+
+    ;; Dotfiles
+    (menu "d" title: "Dotfiles"
+      (entry "s" label: "Sync dotfiles" run: "sync-dotfiles")
+      (entry "t" label: "Tangle dotfiles" run: "update-dotfiles")
+      (entry "g" label: "Dotfiles status" run: "git -C ~/.dotfiles status --short --branch"))))
