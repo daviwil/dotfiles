@@ -96,29 +96,17 @@
 (define keyboard-settings (keyboard layout: "us,gr" options: "ctrl:nocaps"))
 (define touchpad-settings (touchpad tap: #t dwt: #t middle-emulation: #t))
 
-;; Tessera's default idle daemon, plus an after-resume power cycle of every
-;; output: after a system suspend the external display (DP-2) stayed dark
-;; although Tessera, the kernel and wlopm all reported it on, and an output
-;; power off/on brought it back (2026-10-24). Remove once Tessera re-lights
-;; outputs on resume itself.
-;; The built-in locker handles Mod+Control+l and abandoned-lock recovery.
-;; Tessera rewrites stock swayidle's "swaylock -f" words to its acknowledged
-;; `tessera lock --background` command when lock.enabled? is true, including
-;; before-sleep. Keep those words intact so the rewriting stays authoritative.
-;; This command remains the fallback when the built-in setting is disabled.
+;; The built-in locker handles Mod+Control+l, idle and abandoned-lock
+;; recovery. This command remains the fallback when the built-in setting
+;; is disabled.
 (define lock-command
   (append (config-lock-command base)
           (if (string? background) (list "--image" background "--scaling" "fill") '())))
+;; udiskie already runs as a Guix Home service, so Tessera's default copy
+;; only exits 1 against the running one.
 (define session-helpers
-  (map (lambda (argv)
-         (if (equal? (car argv) "swayidle")
-             (append argv
-                     (list "after-resume" "sleep 1; wlopm --off '*'; wlopm --on '*'"))
-             argv))
-       ;; udiskie already runs as a Guix Home service, so Tessera's
-       ;; default copy only exits 1 against the running one.
-       (filter (lambda (argv) (not (equal? (car argv) "udiskie")))
-               (config-session-helpers base))))
+  (filter (lambda (argv) (not (equal? (car argv) "udiskie")))
+          (config-session-helpers base)))
 
 (define config
   (config-with base
