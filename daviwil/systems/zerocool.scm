@@ -182,24 +182,38 @@
     ;; real home.  Vessel accepts this file only as a regular file that
     ;; root owns and only root can write, with no link on its path, so
     ;; activation writes it here; an etc-service-type entry would be a
-    ;; link into the store.  Removing this service leaves the file, so
-    ;; revoke a grant by editing the list, not by dropping the service.
+    ;; link into the store.  To revoke a grant, take the name out of this
+    ;; snippet and reconfigure.  Removing the service leaves the file in
+    ;; place, so delete /etc/vessel/real-home-accounts as root as well.
     (simple-service 'vessel-real-home-accounts activation-service-type
                     #~(begin
-                        (let ((directory "/etc/vessel")
-                              (file "/etc/vessel/real-home-accounts")
-                              (next "/etc/vessel/real-home-accounts.new"))
-                          (unless (file-exists? directory)
-                            (mkdir directory))
-                          (chown directory 0 0)
-                          (chmod directory #o755)
-                          (call-with-output-file next
-                            (lambda (port)
-                              (display "# Accounts allowed a real home for vessel user.\n" port)
-                              (display "vtest\n" port)))
-                          (chown next 0 0)
-                          (chmod next #o644)
-                          (rename-file next file))))
+                        (let* ((directory "/etc/vessel")
+                               (file "/etc/vessel/real-home-accounts")
+                               (next "/etc/vessel/real-home-accounts.new")
+                               (existing (false-if-exception (lstat directory))))
+                          (if (and existing
+                                   (not (eq? (stat:type existing) 'directory)))
+                              ;; A link or a file there is never followed
+                              ;; or replaced; Vessel then sees no grant.
+                              (format (current-error-port)
+                                      "warning: ~a is not a directory; \
+the Vessel real-home grant was not written~%"
+                                      directory)
+                              (begin
+                                (unless existing
+                                  (mkdir directory))
+                                (chown directory 0 0)
+                                (chmod directory #o755)
+                                (call-with-output-file next
+                                  (lambda (port)
+                                    (display "# Accounts allowed a real home for vessel user.\n"
+                                             port)
+                                    (display "vtest\n" port)
+                                    (force-output port)
+                                    (fsync port)))
+                                (chown next 0 0)
+                                (chmod next #o644)
+                                (rename-file next file))))))
 
     (service oci-service-type
              (oci-configuration
