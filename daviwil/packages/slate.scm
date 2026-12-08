@@ -135,7 +135,14 @@
                           ;; The launcher projects the user's Guix profile
                           ;; fonts here; WebKit's sandbox cannot see the store.
                           "  <dir>/usr/local/share/slate-guix-fonts</dir>\n"
-                          "  <dir prefix=\"xdg\">fonts</dir>\n"
+                          ;; Not <dir prefix="xdg">: that also scans every
+                          ;; XDG_DATA_DIRS fonts directory, which WebKit's
+                          ;; sandbox binds full of links into a store it
+                          ;; cannot see. Caches written where the links resolve
+                          ;; still list those fonts, so Fontconfig picks files
+                          ;; WebKit cannot open. Profile fonts come from the
+                          ;; projection above; keep only the user's own fonts.
+                          "  <dir>~/.local/share/fonts</dir>\n"
                           "  <cachedir prefix=\"xdg\">fontconfig</cachedir>\n"
                           "  <include>/usr/local/share/slate/conf.d</include>\n"
                           "</fontconfig>\n")
