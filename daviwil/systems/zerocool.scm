@@ -178,6 +178,29 @@
               (minimum-free-swap 10)
               (avoid-regexp "^(tessera|greetd|pipewire|wireplumber)$")))
 
+    ;; The accounts Vessel lets activate a user configuration in their
+    ;; real home.  Vessel accepts this file only as a regular file that
+    ;; root owns and only root can write, with no link on its path, so
+    ;; activation writes it here; an etc-service-type entry would be a
+    ;; link into the store.  Removing this service leaves the file, so
+    ;; revoke a grant by editing the list, not by dropping the service.
+    (simple-service 'vessel-real-home-accounts activation-service-type
+                    #~(begin
+                        (let ((directory "/etc/vessel")
+                              (file "/etc/vessel/real-home-accounts")
+                              (next "/etc/vessel/real-home-accounts.new"))
+                          (unless (file-exists? directory)
+                            (mkdir directory))
+                          (chown directory 0 0)
+                          (chmod directory #o755)
+                          (call-with-output-file next
+                            (lambda (port)
+                              (display "# Accounts allowed a real home for vessel user.\n" port)
+                              (display "vtest\n" port)))
+                          (chown next 0 0)
+                          (chmod next #o644)
+                          (rename-file next file))))
+
     (service oci-service-type
              (oci-configuration
               (containers
