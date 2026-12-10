@@ -104,6 +104,7 @@
 
     ;; Split-tunnel ProtonVPN for AWS us-west-2 only
     (wireguard-proton-split-service)
+    proton-watchdog-service
 
     (guix-home-config
      (home-environment

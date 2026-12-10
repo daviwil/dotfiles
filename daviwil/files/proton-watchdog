@@ -1,0 +1,331 @@
+;; Watchdog for the split tunnel defined in services/proton.scm.
+;;
+;; Usage: guile -e main -s proton-watchdog CONFIG
+;;
+;; The tunnel's routes sit in their own table, and one IP rule sends new
+;; connections there.  This program adds and removes that rule and changes
+;; nothing else.  The rule itself is the only record of which route is in
+;; use, so the program can be killed and restarted at any point.
+;;
+;; The rule only matches traffic that has no source address yet, meaning new
+;; connections.  A connection that is already open keeps the route it started
+;; on, so TCP survives a switch in either direction.  UDP programs that let
+;; the system pick an address for every packet do not: their address changes
+;; under them.  That is why going back to the tunnel waits (see `step').
+
+(use-modules (ice-9 match)
+             (ice-9 popen)
+             (ice-9 rdelim)
+             (rnrs bytevectors)
+             (srfi srfi-1)
+             (srfi srfi-9))
+
+;; One round is one check of each route.  A switch takes 4 failures in the
+;; last 6 rounds, so a dead tunnel is left within about 30 seconds.
+(define %seconds-between-rounds 10)
+(define %seconds-after-a-failure 2)
+(define %check-timeout 3)
+(define %history 6)
+(define %failures-to-switch 4)
+
+
+;;; Deciding.  Nothing in this section touches the system.
+
+(define-record-type <state>
+  (make-state results good quiet stalls)
+  state?
+  (results state-results)   ; newest first: did the route in use work?
+  (good    state-good)      ; rounds in a row that the tunnel has worked, or
+                            ; while it is in use, rounds since the switch
+  (quiet   state-quiet)     ; rounds in a row with no connection to protect
+  (stalls  state-stalls))   ; recent stalls; an hour without one clears them
+
+;; Two minutes without a connection means that no session is live.
+(define %quiet-rounds 12)
+
+(define (fresh-state stalls)
+  "Nothing is known yet.  Until a connection is seen, assume there is none."
+  (make-state '() 0 %quiet-rounds stalls))
+
+(define (failing? results)
+  (>= (count not results) %failures-to-switch))
+
+(define (remember new old)
+  (let ((all (cons new old)))
+    (if (> (length all) %history) (take all %history) all)))
+
+(define (good-rounds-needed stalls)
+  "How long the tunnel must work before traffic returns to it: half a minute
+at startup, 5 minutes after a stall, then double for each further stall, up to
+half an hour.  This is what stops it flapping."
+  (if (zero? stalls)
+      3
+      (min 180 (* 30 (expt 2 (- stalls 1))))))
+
+(define (step state route tunnel? normal? connections?)
+  "Take in one round of checks while traffic uses ROUTE, 'tunnel or 'normal.
+Return the next state, and either #f or the reason to switch routes."
+  (match state
+    (($ <state> results good quiet stalls)
+     ;; A failure only counts against a route when the other one works.  When
+     ;; both fail the network is down, as after a resume, and switching would
+     ;; not help.
+     (let* ((ours (if (eq? route 'tunnel) tunnel? normal?))
+            (other (if (eq? route 'tunnel) normal? tunnel?))
+            (results (if (or ours other) (remember ours results) results))
+            (good (cond ((or tunnel? (eq? route 'tunnel)) (+ good 1))
+                        (normal? 0)
+                        (else good)))
+            (quiet (if connections? 0 (+ quiet 1)))
+            (needed (good-rounds-needed stalls)))
+       (cond
+        ((and (eq? route 'tunnel) (failing? results))
+         (values (make-state '() 0 0 (+ stalls 1))
+                 "the tunnel stopped answering and the normal route works"))
+        ((eq? route 'tunnel)
+         (values (make-state results good 0 (if (>= good 360) 0 stalls))
+                 #f))
+        ;; The normal route is failing, so there is nothing left to protect.
+        ((and (failing? results) (>= good (quotient (+ needed 4) 5)))
+         (values (make-state '() 0 0 stalls)
+                 "the normal route stopped answering and the tunnel works"))
+        ((and (>= good needed) (>= quiet %quiet-rounds))
+         (values (make-state '() 0 0 stalls)
+                 "the tunnel works again and no connection is open"))
+        (else
+         (values (make-state results good quiet stalls) #f)))))))
+
+
+;;; Looking at the network.
+
+(define (parse-prefix prefix)
+  "Turn \"a.b.c.d/n\" into a pair: the network bits and the shift."
+  (match (string-split prefix #\/)
+    ((address length)
+     (let ((shift (- (string->number length) 32)))
+       (cons (ash (inet-pton AF_INET address) shift) shift)))))
+
+(define (covered? address prefixes)
+  (any (match-lambda
+         ((network . shift) (= network (ash address shift))))
+       prefixes))
+
+(define (normal-source)
+  "The address this machine uses on its default route, or #f without one.
+Connecting a UDP socket makes the kernel choose the address but sends nothing;
+192.0.2.1 is reserved for documentation."
+  (let ((sock (socket AF_INET (logior SOCK_DGRAM SOCK_CLOEXEC) 0)))
+    (dynamic-wind
+      (const #t)
+      (lambda ()
+        (false-if-exception
+         (begin
+           (connect sock AF_INET (inet-pton AF_INET "192.0.2.1") 9)
+           (sockaddr:addr (getsockname sock)))))
+      (lambda () (close-port sock)))))
+
+(define (answers? targets source)
+  "Fetch a small page from each of TARGETS at once, sending from the address
+SOURCE, which decides the route.  One reply from any of them is enough, so an
+address that is down on its own is not mistaken for a broken route."
+  (define (now)
+    (/ (get-internal-real-time) internal-time-units-per-second))
+  (define deadline (+ (now) %check-timeout))
+  (define (connect-to sock target)      ; #f if SOURCE or the route is missing
+    (false-if-exception
+     (begin
+       (bind sock AF_INET source 0)
+       (connect sock AF_INET target 80)
+       #t)))
+  (define (request! sock)               ; #f if it could not connect
+    (false-if-exception
+     (and (zero? (getsockopt sock SOL_SOCKET SO_ERROR))
+          (send sock (string->utf8 "GET /ping HTTP/1.0\r\n\r\n")))))
+  (define (reply? sock)
+    (false-if-exception (positive? (recv! sock (make-bytevector 64)))))
+  (let ((socks (map (lambda (_)
+                      (socket AF_INET
+                              (logior SOCK_STREAM SOCK_NONBLOCK SOCK_CLOEXEC)
+                              0))
+                    targets)))
+    (dynamic-wind
+      (const #t)
+      (lambda ()
+        (let loop ((connecting (filter-map (lambda (sock target)
+                                             (and (connect-to sock target)
+                                                  sock))
+                                           socks targets))
+                   (waiting '()))
+          ;; The clock can be set back during a check, so limit each wait too.
+          (let ((left (min %check-timeout (- deadline (now)))))
+            (and (positive? left)
+                 (pair? (append connecting waiting))
+                 (match (select waiting connecting '() (exact->inexact left))
+                   ((() () _) #f)
+                   ((readable writable _)
+                    (or (any reply? readable)
+                        (loop (lset-difference eq? connecting writable)
+                              (append (filter request! writable)
+                                      (lset-difference eq? waiting
+                                                       readable))))))))))
+      (lambda () (for-each close-port socks)))))
+
+(define (resolve hosts prefixes)
+  "One address for each of HOSTS, leaving out any the tunnel does not carry."
+  (filter-map
+   (lambda (host)
+     (find (lambda (address) (covered? address prefixes))
+           (or (false-if-exception
+                (map (compose sockaddr:addr addrinfo:addr)
+                     (getaddrinfo host "80" 0 AF_INET SOCK_STREAM)))
+               '())))
+   hosts))
+
+(define (open-connection? line prefixes)
+  "Whether LINE of /proc/net/tcp or tcp6 is an open connection to one of
+PREFIXES."
+  (define (ipv4 field)
+    ;; IPv4 in hex, lowest byte first.  In tcp6 it follows a fixed prefix.
+    (match (string-split field #\:)
+      ((hex _)
+       (and (or (= (string-length hex) 8)
+                (string-prefix? "0000000000000000FFFF0000" hex))
+            (let ((n (string->number (string-take-right hex 8) 16)))
+              (logior (ash (logand n #xff) 24)
+                      (ash (logand n #xff00) 8)
+                      (logand (ash n -8) #xff00)
+                      (ash n -24)))))))
+  (match (string-tokenize line)
+    ((_ _ remote "01" . _)              ; 01 is ESTABLISHED
+     (let ((address (ipv4 remote)))
+       (and address (covered? address prefixes))))
+    (_ #f)))
+
+(define (open-connections? prefixes)
+  "Whether any program has a TCP connection to one of PREFIXES.  This stands in
+for UDP sessions, which can't be seen: the programs to protect hold both.  It
+counts connections inside the tunnel too, because a program can keep one
+through a short stall while its UDP has already moved."
+  (any (lambda (file)
+         (and (file-exists? file)
+              (call-with-input-file file
+                (lambda (port)
+                  (let loop ((line (read-line port)))
+                    (cond ((eof-object? line) #f)
+                          ((open-connection? line prefixes) #t)
+                          (else (loop (read-line port)))))))))
+       '("/proc/net/tcp" "/proc/net/tcp6")))
+
+
+;;; Acting.
+
+(define (current-route ip priority)
+  (let* ((port (open-pipe* OPEN_READ ip "-4" "rule" "show"
+                           "priority" (number->string priority)))
+         (line (read-line port)))
+    (close-pipe port)
+    (if (eof-object? line) 'normal 'tunnel)))
+
+(define (switch! ip priority table route)
+  "Send new connections to ROUTE.  Return whether that worked."
+  (eqv? 0 (status:exit-val
+           (system* ip "-4" "rule" (if (eq? route 'tunnel) "add" "del")
+                    ;; Matches only packets with no source address yet.
+                    "from" "0.0.0.0/32"
+                    "lookup" (number->string table)
+                    "priority" (number->string priority)))))
+
+(define (timestamp)
+  (strftime "%Y-%m-%d %H:%M:%S" (localtime (current-time))))
+
+(define (route-name route)
+  (if (eq? route 'tunnel) "the tunnel" "the normal route"))
+
+(define (write-status file route tunnel? normal? switches)
+  "Describe the current state in FILE, which anyone can read."
+  (define new (string-append file ".new"))
+  (define (answering ok?)
+    (match ok?
+      ('unchecked "not checked")
+      (#f "NOT answering")
+      (_ "answering")))
+  (call-with-output-file new
+    (lambda (port)
+      (format port "New connections use: ~a~%" (route-name route))
+      (format port "Tunnel:              ~a~%" (answering tunnel?))
+      (format port "Normal route:        ~a~%" (answering normal?))
+      (format port "Checked:             ~a~%" (timestamp))
+      (format port "~%Latest switches since the watchdog started:~%")
+      (if (null? switches)
+          (format port "  none~%")
+          (for-each (lambda (line) (format port "  ~a~%" line))
+                    switches))))
+  (chmod new #o644)
+  (rename-file new file))
+
+(define (watch config)
+  (define (setting name) (assq-ref config name))
+  (define ip (setting 'ip))
+  (define priority (setting 'priority))
+  (define prefixes (map parse-prefix (setting 'prefixes)))
+  (define tunnel-address (inet-pton AF_INET (setting 'address)))
+
+  ;; LAST-ROUTE is the route as the previous round left it, and TARGETS the
+  ;; addresses to check with.  They are looked up again only when nothing
+  ;; answers, because a lookup can take many seconds.
+  (let loop ((state (fresh-state 0)) (last-route #f)
+             (targets '()) (look-up? #t) (switches '()))
+    (let* ((route (current-route ip priority))
+           ;; If something else changed the rule, such as a restart of the
+           ;; tunnel, what we learned before it no longer applies.
+           (state (if (memq last-route (list #f route))
+                      state
+                      (fresh-state (state-stalls state))))
+           (source (normal-source))
+           (found (if (and source look-up?)
+                      (resolve (setting 'hosts) prefixes)
+                      '()))
+           (targets (if (null? found) targets found))
+           (tunnel? (answers? targets tunnel-address))
+           ;; While traffic uses a working tunnel, leave the other route alone.
+           (normal? (if (and tunnel? (eq? route 'tunnel))
+                        'unchecked
+                        (and source (answers? targets source)))))
+      (call-with-values
+          (lambda ()
+            (step state route tunnel? (eq? normal? #t)
+                  (and (eq? route 'normal) (open-connections? prefixes))))
+        (lambda (state reason)
+          (let* ((other (if (eq? route 'tunnel) 'normal 'tunnel))
+                 (switched? (and reason
+                                 (switch! ip priority (setting 'table) other)))
+                 (line (and reason
+                            (format #f "~a ~a: ~a"
+                                    (if switched?
+                                        "switched to"
+                                        "FAILED to switch to")
+                                    (route-name other) reason)))
+                 (switches (if line
+                               (remember (string-append (timestamp) " " line)
+                                         switches)
+                               switches))
+                 (working? (if (eq? route 'tunnel) tunnel? normal?)))
+            (when line
+              (display line)
+              (newline)
+              (force-output))
+            ;; A full disk must not stop the watchdog.
+            (false-if-exception
+             (write-status (setting 'status-file) (if switched? other route)
+                           tunnel? normal? switches))
+            (sleep (if working?
+                       %seconds-between-rounds
+                       %seconds-after-a-failure))
+            (loop state (if switched? other route)
+                  targets (not (or tunnel? normal?)) switches)))))))
+
+(define (main arguments)
+  (match arguments
+    ((_ file)
+     (sigaction SIGPIPE SIG_IGN)        ; a lost connection is not fatal
+     (watch (call-with-input-file file read)))))
