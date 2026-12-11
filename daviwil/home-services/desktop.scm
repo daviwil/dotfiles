@@ -9,7 +9,7 @@
 
 (use-package-modules admin compression curl fonts freedesktop gimp glib gnome gnome-xyz
                      gstreamer image image-viewers kde-frameworks linux lsof music package-management
-                     password-utils pdf pulseaudio shellutils ssh syncthing terminals tmux
+                     password-utils pdf pulseaudio shellutils ssh terminals tmux
                      video vim web-browsers wget wm xdisorg xorg)
 
 (define (home-desktop-profile-service config)
@@ -94,9 +94,6 @@
         ;; PDF reader
         zathura
         zathura-pdf-mupdf
-
-        ;; File syncing
-        syncthing-gtk
 
         ;; Terminal editor
         neovim
