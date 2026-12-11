@@ -31,4 +31,5 @@ Existing Bash, Python and JS scripts stay until they're rewritten. Small fixes t
 - Use hierarchical module namespaces, such as `(cloudflare r2 signing)` or `(rezvibe assets storage)`. Don't flatten module groups into hyphenated names. Established hyphenated package or procedure names are fine.
 - Write readable Sigil, with proper line breaks and consistent indentation. Give substantial bindings, condition branches and body expressions their own lines. Don't compress whole procedures into dense one-line expressions.
 - Read the relevant library APIs before using them. Keep reusable infrastructure in shared libraries and product-specific policy in the application.
+- Build every command line on `(sigil args)`, and every app's configuration on sigil-config, so the apps feel like one family. If `(sigil args)` lacks something other programs would want too, add it there with tests. Don't write another parser.
 - Keep these shared conventions here, not duplicated in each repo's AGENTS.md. Project-specific architecture, commands and exceptions belong in that repo.
