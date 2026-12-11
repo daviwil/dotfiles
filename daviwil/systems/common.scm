@@ -176,7 +176,7 @@
               (list
                #~(job
                   '(next-hour (range 0 24 4))
-                  "~/.dotfiles/.bin/sync-passwords")))))
+                  "~/.bin/sync-passwords")))))
 
    ;; Monitor battery levels
    (service home-batsignal-service-type)
