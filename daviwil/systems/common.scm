@@ -175,7 +175,7 @@
              (jobs
               (list
                #~(job
-                  '(next-hour (range 0 24 4))
+                  '(next-hour '(12))
                   "~/.bin/sync-passwords")))))
 
    ;; Monitor battery levels
