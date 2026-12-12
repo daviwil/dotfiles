@@ -1,7 +1,7 @@
 # Instructions for every agent session (Claude Code and Codex)
 
 - Don't mention Claude or AI in commit messages.
-- Use American English everywhere: prose, docs, comments, commit messages, identifiers and file names. Write `color`, `colors.sgl`, `behavior`, `initialize`, `center`, `license` (noun and verb), `canceled`, not `colour`, `colours.sgl`, `behaviour`, `initialise`, `centre`, `licence`, `cancelled`. Exception: names you don't control, such as an upstream API, a CSS property or a quoted title, keep their own spelling.
+- Use American English everywhere: prose, docs, comments, commit messages, identifiers and file names. Write `color`, `colors.sgl`, `behavior`, `initialize`, `center`, `license` (noun and verb), not `colour`, `colours.sgl`, `behaviour`, `initialise`, `centre`, `licence`. Write `cancelled` with two l's, as David does. Exception: names you don't control, such as an upstream API, a CSS property or a quoted title, keep their own spelling.
 
 ## Scripts in Sigil projects are written in Sigil
 
@@ -28,7 +28,7 @@ Existing Bash, Python and JS scripts stay until they're rewritten. Small fixes t
 ## Sigil code conventions
 
 - `(sigil core)` is implicit. Don't import it explicitly.
-- Use hierarchical module namespaces, such as `(cloudflare r2 signing)` or `(rezvibe assets storage)`. Don't flatten module groups into hyphenated names. Established hyphenated package or procedure names are fine.
+- Use hierarchical module namespaces, such as `(cloudflare r2 signing)` or `(slate editor buffers)`. Don't flatten module groups into hyphenated names. Established hyphenated package or procedure names are fine.
 - Write readable Sigil, with proper line breaks and consistent indentation. Give substantial bindings, condition branches and body expressions their own lines. Don't compress whole procedures into dense one-line expressions.
 - Read the relevant library APIs before using them. Keep reusable infrastructure in shared libraries and product-specific policy in the application.
 - Build every command line on `(sigil args)`, and every app's configuration on sigil-config, so the apps feel like one family. If `(sigil args)` lacks something other programs would want too, add it there with tests. Don't write another parser.
