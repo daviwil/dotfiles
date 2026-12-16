@@ -3,12 +3,10 @@
   #:use-module (gnu home services)
   #:use-module (gnu services)
   #:use-module (gnu packages finance)
-  #:use-module (gnu packages emacs-xyz)
   #:export (home-finance-service-type))
 
 (define (home-finance-profile-service config)
-  (list hledger
-        emacs-ledger-mode))
+  (list hledger))
 
 (define home-finance-service-type
   (service-type (name 'home-finance)

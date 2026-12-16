@@ -7,7 +7,6 @@
   #:use-module (daviwil home-services audio)
   #:use-module (daviwil home-services slate)
   #:use-module (daviwil home-services folio)
-  #:use-module (daviwil home-services games)
   #:use-module (daviwil home-services video)
   #:use-module (daviwil home-services finance)
   #:use-module (daviwil home-services streaming)
@@ -145,7 +144,6 @@
                        (service home-finance-service-type)
                        ;; Browser source is broken in recent OBS builds
                        ;;(service home-streaming-service-type)
-                       (service home-games-service-type)
                        ;; Hermes agent: removed 2026-08-11, unused in practice.
                        ;; The service definition survives at
                        ;; daviwil/home-services/hermes.scm if it is ever wanted

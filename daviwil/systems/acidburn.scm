@@ -4,6 +4,7 @@
   #:use-module (daviwil systems common)
   #:use-module (daviwil home-services audio)
   #:use-module (daviwil home-services games)
+  #:use-module (daviwil home-services sway-tools)
   #:use-module (daviwil home-services video)
   #:use-module (daviwil home-services finance)
   #:use-module (daviwil home-services streaming)
@@ -57,6 +58,7 @@
                        (service home-finance-service-type)
                        (service home-streaming-service-type)
                        (service home-games-service-type)
+                       (service home-sway-tools-service-type)
                        common-home-services))))
 
     ;; System-specific services

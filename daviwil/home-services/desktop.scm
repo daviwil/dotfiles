@@ -13,21 +13,12 @@
                      video vim web-browsers wget wm xdisorg xorg)
 
 (define (home-desktop-profile-service config)
-  (list sway
-        swayidle
-        swaylock
-        fuzzel
+  (list fuzzel
         wl-clipboard
-        mako
         foot
-        gammastep
-        grimshot ;; grimshot --notify copy area
         grim      ;; Tessera's screenshot script calls grim, slurp and
         slurp     ;; notify-send by name
         libnotify
-        network-manager-applet
-        swaybg ;; Tessera runs it for the wallpaper (Sway brings its own copy)
-        wlopm  ;; output power on/off, for swayidle under Tessera
 
         ;; Compatibility for older Xorg applications
         xorg-server-xwayland

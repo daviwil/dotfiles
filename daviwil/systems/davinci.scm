@@ -2,6 +2,7 @@
   #:use-module (daviwil utils)
   #:use-module (daviwil systems base)
   #:use-module (daviwil systems common)
+  #:use-module (daviwil home-services sway-tools)
   #:use-module (gnu home)
   #:use-module (gnu packages file-systems)
   #:use-module (gnu services)
@@ -13,7 +14,8 @@
 
 (define home
   (home-environment
-   (services common-home-services)))
+   (services (cons (service home-sway-tools-service-type)
+                   common-home-services))))
 
 (define system
   (operating-system

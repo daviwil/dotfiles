@@ -6,6 +6,7 @@
   #:use-module (daviwil systems common)
   #:use-module (daviwil packages tessera)
   #:use-module (daviwil home-services slate)
+  #:use-module (daviwil home-services sway-tools)
   #:use-module (daviwil home-services video)
   #:export (phantom-home-environment))
 
@@ -17,6 +18,7 @@
     (cons* (simple-service 'tessera-profile home-profile-service-type (list tessera))
            (service home-pipewire-service-type)
            (service home-video-service-type)
+           (service home-sway-tools-service-type)
            (service home-slate-service-type
                     '("10.11.0.3" . "https://next.useslate.org"))
            common-home-services))))
