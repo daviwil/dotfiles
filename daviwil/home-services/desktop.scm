@@ -7,7 +7,7 @@
   #:use-module (guix gexp)
   #:export (home-desktop-service-type))
 
-(use-package-modules admin compression curl fonts freedesktop gimp glib gnome gnome-xyz
+(use-package-modules admin bash compression curl fonts freedesktop gimp glib gnome gnome-xyz
                      gstreamer image image-viewers kde-frameworks linux lsof music package-management
                      password-utils pdf pulseaudio shellutils ssh terminals tmux
                      video vim web-browsers wget wm xdisorg xorg)
@@ -97,6 +97,9 @@
 
         ;; Terminal editor
         neovim
+
+        ;; Shell completions, for Bash and Shale
+        bash-completion
 
         ;; General utilities
         curl
