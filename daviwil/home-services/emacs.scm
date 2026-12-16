@@ -46,8 +46,6 @@
    emacs-org
    emacs-denote
    emacs-consult-notes
-   emacs-logos
-   emacs-howm
 
    emacs-magit
 
