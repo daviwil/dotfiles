@@ -13,8 +13,7 @@
                      video vim web-browsers wget wm xdisorg xorg)
 
 (define (home-desktop-profile-service config)
-  (list fuzzel
-        wl-clipboard
+  (list wl-clipboard
         foot
         grim      ;; Tessera's screenshot script calls grim, slurp and
         slurp     ;; notify-send by name

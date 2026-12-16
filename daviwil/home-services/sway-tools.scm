@@ -15,6 +15,7 @@
         swayidle
         swaylock
         swaybg
+        fuzzel
         mako
         gammastep
         grimshot ;; grimshot --notify copy area

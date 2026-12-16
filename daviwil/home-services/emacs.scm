@@ -19,7 +19,13 @@
   (list
    emacs-next-pgtk
 
+   ;; Controlling the system, mostly through autoloaded commands
    emacs-bluetooth
+   emacs-daemons
+   emacs-pulseaudio-control
+   emacs-docker
+   emacs-mpv
+
    emacs-janet-mode
 
    emacs-pinentry
@@ -28,6 +34,9 @@
    imagemagick  ;; for image-dired
 
    emacs-consult
+   emacs-wgrep
+
+   emacs-default-text-scale
 
    emacs-password-store
    emacs-auth-source-pass
