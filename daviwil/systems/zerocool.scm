@@ -7,6 +7,7 @@
   #:use-module (daviwil home-services audio)
   #:use-module (daviwil home-services slate)
   #:use-module (daviwil home-services folio)
+  #:use-module (daviwil home-services logsift)
   #:use-module (daviwil home-services video)
   #:use-module (daviwil home-services finance)
   #:use-module (daviwil home-services streaming)
@@ -157,6 +158,8 @@
                        ;; (loopback HTTP on 18765), plus daily log rotation.
                        (service home-folio-service-type)
                        home-folio-log-rotation-service
+                       (service home-logsift-service-type
+                                '("10.11.0.2" . 5757))
                        common-home-services))))
 
     ;; System-specific services
